@@ -2748,3 +2748,16 @@ kbd {
     margin-top: 0;
   }
 }
+@media (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  /* short landscape phones: a one-line puzzle card that stays clear of the corner buttons */
+  .puzzle-pill {
+    width: auto;
+    max-width: min(300px, 78%);
+    padding: 4px 10px;
+    gap: 0;
+    font-size: 0.85rem;
+  }
+  .puzzle-pill .chip-mini {
+    display: none;
+  }
+}
