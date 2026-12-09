@@ -36,11 +36,14 @@ Flick the striker, pocket your coins, cover the queen: against the computer, wit
 | | |
 | --- | --- |
 | **Real physics** | Made for carrom: a 74 cm ICF board, coin-to-coin and cushion collisions, friction, spin and pockets. The same shot gives exactly the same result on every device. |
-| **Proper rules** | Queen and cover, striker fouls, penalty coins (dues), last-coin rules and board scoring. Presets: Competitive (first to 25), Casual, Gedara (home rules) and Freestyle (20/10/50), plus custom rules for private rooms. |
+| **Proper rules** | The opening rack follows ICF Rule 41, and the break gets three chances to touch the pack. Queen and cover, striker fouls, penalty coins (dues), last-coin rules and board scoring. Presets: Competitive (first to 25), Casual, Gedara (home rules) and Freestyle (20/10/50), plus custom rules for private rooms. |
 | **Computer opponent** | Five levels from Beginner to Expert. Higher levels aim more accurately, try rebound shots and go after the queen. The computer never bends the physics. |
 | **Play together** | Pass-and-play for 2 or 4 players, and the board turns to face whoever is shooting. Online: private rooms with a 4-letter code, invite links, quick match (1v1 and 2v2), spectators and rematches. |
 | **Fair online play** | The server checks and simulates every shot, so results can't be faked. Dropped players reconnect without losing the game. Elo ratings and leaderboards: global, Sri Lanka, weekly, monthly and friends. |
-| **Learn and practise** | A five-step tutorial on a real board, practice drills with a coach that suggests a shot, instant replay, and a daily challenge that's the same for everyone. |
+| **Learn and practise** | A five-step tutorial on a real board, practice drills with a coach that suggests a shot, instant replay, and a daily challenge that's the same for everyone. After each game against the computer or online, the coach's notes turn how you shot into a few tips, each with a button to the right drill. |
+| **Trick shots** | Twelve puzzles: a fixed layout, a goal, a shot limit, and sometimes a twist (no blacks allowed, or cushion first). Earn up to three stars each. Stuck? *Show me* plays a solution. Every puzzle ships with a solution the tests replay, so each one is provably solvable. |
+| **Party carrom** | Each turn deals a surprise board: Butter board, Beach sand, Rubber or Dead cushions, Heavy or Feather striker, Turbo flick, Monsoon. The computer plans on the same board you're playing. |
+| **Highlights** | Pocket two at once, cover the queen or pot off a cushion, and the game offers a slow-motion replay with every path traced, plus a shot card image to save or share. |
 | **Three languages** | English, Sinhala (සිංහල) and Tamil (தமிழ்) throughout, with fonts chosen for each script and local number and date formats. Quick-chat phrases appear in each reader's own language. |
 | **A menu that plays** | The main menu shows a live game: two computer players, Seeya and Achchi, play a real match in front of you, seen from a seat at the table. The mode menu is a carrom board itself, with the four modes in its four quarters and the queen in the centre starting a quick game. |
 | **Sri Lankan look** | Wood-grain boards, a lotus (pala peththa) centre, carved vine (liyawela) on the frame and brass corner plates. Board collection: Gedara Jak, Kandy Ebony, Galle Teak, Kitul Night. Strikers: ivory, brass, lacquer and moonstone. |
@@ -52,6 +55,14 @@ Flick the striker, pocket your coins, cover the queen: against the computer, wit
   <tr>
     <td width="50%"><img src="docs/screenshots/menu.jpg" alt="Main menu with the Ceyrom wordmark, Play and Quick game buttons, and a carrom board in perspective where two computer players are mid-game"><br><sub>Main menu with a live game on the table</sub></td>
     <td width="50%"><img src="docs/screenshots/mode-board.jpg" alt="Mode menu drawn as a carrom board: four modes in the four quarters, pockets in the corners and a red queen button in the centre"><br><sub>The mode menu is a board; the queen starts a quick game</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/puzzles.jpg" alt="Trick shots board: twelve puzzle cards with layout sketches, rule chips and stars"><br><sub>Trick-shot puzzles</sub></td>
+    <td><img src="docs/screenshots/party.jpg" alt="Party game with the Heavy striker card dealt in the top bar and its effect shown on the board"><br><sub>Party carrom: this turn's board is Heavy striker</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/slowmo-paths.jpg" alt="Slow-motion replay with the striker's path traced as it banks off a cushion and sends two whites into a corner pocket"><br><sub>Slow-motion highlight with traced paths</sub></td>
+    <td><img src="docs/screenshots/shot-card.jpg" alt="Shot card image: 2 in one shot, the board with the striker and coin paths, and the pocket ringed"><br><sub>A shot card, ready to share</sub></td>
   </tr>
   <tr>
     <td><img src="docs/screenshots/practice.jpg" alt="Practice drill with the queen at the centre and the coach's suggested line drawn from the striker"><br><sub>Practice with the coach's suggested line</sub></td>
@@ -91,8 +102,8 @@ The dev client forwards `/ws` and `/api` to the server on port 8787. Open two br
 
 ## How to play
 
-1. Each side has **9 coins**: white or black. The player who breaks plays white.
-2. Place the striker on your **baseline**, aim forward, and shoot.
+1. Each side has **9 coins**: white or black. The player who breaks plays white. The coins start in the centre per ICF Rule 41: the queen in the middle, a first row alternating black and white, and a second row that also alternates, with three whites lining up behind the first-row whites to form a **Y** whose stem points at the breaker.
+2. Place the striker on your **baseline**, aim forward, and shoot. The break must touch the pack; you get three chances, then the break passes.
 3. Pocket one of **your own coins** and you shoot again.
 4. Pocket the red **queen**, then **cover** her by pocketing one of your coins on the same or the next shot. Miss the cover and she goes back to the centre.
 5. Pocketing the **striker** is a foul: one of your pocketed coins returns to the centre and your turn ends.
@@ -129,12 +140,16 @@ ceyrom/
 │   │   ├── physics.ts   deterministic carrom physics
 │   │   ├── rules.ts     rule engine: turns, fouls, queen, scoring
 │   │   ├── ai.ts        computer opponent
+│   │   ├── puzzles.ts   trick-shot puzzles with verified solutions
+│   │   ├── party.ts     party-mode board cards
 │   │   └── protocol.ts  WebSocket message types
 │   ├── game/          # browser game layer
 │   │   ├── controller.ts  game loop, input, AI turns, online sync
 │   │   ├── renderer.ts    canvas drawing and effects
 │   │   ├── textures.ts    procedural board and coins
 │   │   ├── demo.ts        the self-playing table on the main menu
+│   │   ├── shotcard.ts    shareable shot images
+│   │   ├── coach.ts       the coach's notes after a game
 │   │   └── audio.ts       synthesised sound and music
 │   ├── net/           # reconnecting WebSocket client
 │   ├── store/         # Zustand stores (settings, profile, HUD)
@@ -203,7 +218,6 @@ For an **offline single file**, run `npm run build:single`. It writes `dist-sing
 - [ ] Google / Facebook login, replacing the current guest accounts
 - [ ] Village Tournament and Ceylon Championship modes
 - [ ] Friend list and direct challenges
-- [ ] Shot-of-the-match replay on the results screen
 - [ ] Native-speaker review of the Sinhala and Tamil text
 - [ ] Bundled fonts for fully offline typography
 
