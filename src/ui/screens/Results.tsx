@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { teamOf } from '../../core/rules';
+import { cloneState, teamOf } from '../../core/rules';
+import { drawShotCard, shareOrSave } from '../../game/shotcard';
 import { loadAiPrefs, makeAiSession } from '../../game/sessions';
-import { fmtNumber } from '../../i18n';
+import { fmtDate, fmtNumber } from '../../i18n';
 import { net } from '../../net/client';
-import { levelFor, useApp, useProfile } from '../../store/stores';
+import { levelFor, useApp, useProfile, useSettings } from '../../store/stores';
 import { Avatar, PetalRule } from '../components/Art';
-import { IconRefresh, IconTrophy } from '../components/Icons';
+import { IconRefresh, IconShare, IconTrophy } from '../components/Icons';
 import { Button, Screen } from '../components/Kit';
 
 export function Results() {
@@ -14,6 +15,7 @@ export function Results() {
   const result = useApp((s) => s.result);
   const start = useApp((s) => s.startSession);
   const go = useApp((s) => s.go);
+  const toast = useApp((s) => s.toast);
   const xp = useProfile((s) => s.xp);
   useEffect(() => {
     if (!result) go('menu', { replace: true });
@@ -40,6 +42,25 @@ export function Results() {
   const best = state.bestShot;
   const levelNow = levelFor(xp);
   const levelBefore = levelFor(xp - result.xp);
+
+  const saveBestShot = async () => {
+    if (!best) return;
+    // rebuild the board as it was just before the shot
+    const pre = cloneState(state);
+    pre.coins = best.coins.map((c) => ({ ...c }));
+    pre.turn = best.seat;
+    pre.phase = 'aiming';
+    pre.config = { ...pre.config, mods: best.mods };
+    const look = useSettings.getState();
+    const canvas = drawShotCard(pre, best.input, {
+      headline: best.scored >= 2 ? t('highlight.kind.multi', { n: best.scored }) : t('results.shotOfMatch'),
+      byline: `${session.players[best.seat]?.name ?? ''} · ${fmtDate(Date.now())}`,
+      footer: t('highlight.footer'),
+    }, { board: look.board, striker: look.striker });
+    const r = await shareOrSave(canvas, 'ceyrom-shot-of-the-match.png', 'Ceyrom');
+    if (r === 'saved') toast(t('highlight.saved'), 'good');
+    if (r === 'failed') toast(t('highlight.failed'), 'bad');
+  };
 
   const rematch = () => {
     if (session.kind === 'ai') start(makeAiSession({ ...loadAiPrefs(), difficulty: session.difficulty ?? 'medium' }));
@@ -107,6 +128,9 @@ export function Results() {
             <div className="stat-card">
               <small>{t('results.shotOfMatch')}</small>
               <strong>{t('results.shotOfMatchBody', { name: session.players[best.seat]?.name, n: best.scored, board: best.board })}</strong>
+              <Button variant="ghost" size="sm" icon={<IconShare size={16} />} onClick={() => void saveBestShot()} id="btn-best-card">
+                {t('highlight.card')}
+              </Button>
             </div>
           )}
           {!local && (
