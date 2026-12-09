@@ -13,7 +13,9 @@ import { PUZZLES } from '../../core/puzzles';
 import { makeSolo } from '../../game/sessions';
 import { Stars } from './Puzzles';
 import { Avatar, CoinDot } from '../components/Art';
-import { IconBulb, IconPause, IconRefresh, IconReplay, IconSmile, IconSound, IconMute, IconWifiOff, IconStriker } from '../components/Icons';
+import { IconBulb, IconPause, IconRefresh, IconReplay, IconShare, IconSmile, IconSound, IconMute, IconSpark, IconWifiOff, IconStriker } from '../components/Icons';
+import { fmtDate } from '../../i18n';
+import { shareOrSave } from '../../game/shotcard';
 import { Button, Dialog, Segmented, Toggle } from '../components/Kit';
 
 export function GameScreen() {
@@ -410,6 +412,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
   const replayable = useHud((s) => s.replayable);
   const phase = useHud((s) => s.phase);
   const coachBusy = useHud((s) => s.coachBusy);
+  const slowmo = useHud((s) => s.slowmo);
   const controls = useSettings((s) => s.controls);
   const mySeat = useHud((s) => s.mySeat);
   const [drill, setDrill] = useState(session.drill ?? 'break');
@@ -463,7 +466,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
       </div>
       <div className="control-row secondary">
         <span className="hint ctl-hint">
-          {session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' || isSolo(kind) ? '' : t('game.hintWait')}
+          {slowmo ? t('highlight.watching') : session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' || isSolo(kind) ? '' : t('game.hintWait')}
         </span>
         <div className="row tight">
           {kind === 'practice' && (
@@ -483,6 +486,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
               </Button>
             </>
           )}
+          <HighlightButtons ctrl={ctrl} />
           {replayable && kind !== 'tutorial' && (
             <Button variant="ghost" size="sm" icon={<IconReplay size={18} />} disabled={phase !== 'aim'} onClick={() => ctrl.current?.replay()}>
               {t('game.replay')}
@@ -538,6 +542,39 @@ function TutorialCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | 
         )}
       </div>
     </div>
+  );
+}
+
+/** Slow-motion replay and shot card for the latest highlight. */
+function HighlightButtons({ ctrl }: { ctrl: React.MutableRefObject<GameController | null> }) {
+  const { t } = useTranslation();
+  const session = useApp((s) => s.session)!;
+  const toast = useApp((s) => s.toast);
+  const hl = useHud((s) => s.highlight);
+  const phase = useHud((s) => s.phase);
+  if (!hl) return null;
+  const card = async () => {
+    const name = session.players[hl.seat]?.name ?? '';
+    const canvas = ctrl.current?.highlightCard({
+      headline: t(`highlight.kind.${hl.kind}`, { n: hl.n }),
+      byline: `${name} · ${fmtDate(Date.now())}`,
+      footer: t('highlight.footer'),
+    });
+    if (!canvas) return;
+    const r = await shareOrSave(canvas, `ceyrom-shot-${hl.id}.png`, 'Ceyrom');
+    if (r === 'saved') toast(t('highlight.saved'), 'good');
+    if (r === 'failed') toast(t('highlight.failed'), 'bad');
+  };
+  return (
+    <span className="highlight-group" key={hl.id}>
+      <IconSpark size={16} aria-hidden />
+      <Button variant="ghost" size="sm" icon={<IconReplay size={18} />} disabled={phase !== 'aim'} onClick={() => ctrl.current?.watchHighlight()} id="btn-slowmo">
+        {t('highlight.slowmo')}
+      </Button>
+      <Button variant="ghost" size="sm" icon={<IconShare size={18} />} onClick={() => void card()} id="btn-shot-card">
+        {t('highlight.card')}
+      </Button>
+    </span>
   );
 }
 

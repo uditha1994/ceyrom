@@ -35,6 +35,8 @@ import { CHALLENGE_LIMIT, challengeCoins, drillCoins, tutorialCoins } from './dr
 import { PUZZLES, judgePuzzle, puzzleState } from '../core/puzzles';
 import { drawPartyCard } from '../core/party';
 import { makeRng } from '../core/rng';
+import { Path, PathRecorder } from './paths';
+import { drawShotCard } from './shotcard';
 import { net } from '../net/client';
 import { HudNote, HudState, SessionConfig, initialHud, isSolo, prefersReducedMotion, useHud, useProfile, useSettings } from '../store/stores';
 
@@ -184,6 +186,48 @@ export class GameController {
     else if (out.foul && shooterIsAi) [seat, emoji] = [out.seat, '😅'];
     if (seat < 0 || Math.random() > 0.8) return;
     window.setTimeout(() => !this.destroyed && this.react(seat, emoji, false), 550);
+  }
+
+  // ───────────────────────────── highlights ─────────────────────────────
+
+  private highlight: { pre: MatchState; input: ShotInput; seat: number } | null = null;
+  private highlightId = 0;
+  private replaySpeed = 1;
+  private replayRec: PathRecorder | null = null;
+  private replayPaths: Path[] | null = null;
+
+  /** A player's shot worth seeing again: several coins at once, a queen cover, or a cushion pot. */
+  private spotHighlight(out: ShotOutcome): void {
+    if (this.session.kind === 'online' || this.session.kind === 'tutorial' || this.demoing || this.demoRun) return;
+    if (this.controllerOf(out.seat) !== 'human' || !this.lastPre || !this.lastInput || out.foul) return;
+    const kind = out.notes.includes('queen.covered') ? 'queen' : out.scored >= 2 ? 'multi' : out.scored > 0 && this.lastWorld?.strikerFirst === 'wall' ? 'bank' : null;
+    if (!kind) return;
+    this.highlight = { pre: this.lastPre, input: { ...this.lastInput }, seat: out.seat };
+    useHud.getState().patch({ highlight: { id: ++this.highlightId, kind, n: out.scored, seat: out.seat } });
+    this.note('highlight.note', 'good');
+    if (kind !== 'queen') audio.play('cover');
+  }
+
+  /** Watch the latest highlight again at about a third of real speed, with every path traced. */
+  watchHighlight(): void {
+    if (this.phase !== 'aim' || !this.highlight) return;
+    this.aiToken++;
+    useHud.getState().patch({ thinking: false, slowmo: true });
+    this.replayWorld = shotWorld(cloneState(this.highlight.pre), this.highlight.input, true);
+    this.prev.clear();
+    for (const b of this.replayWorld.bodies) this.prev.set(b.id, { x: b.x, y: b.y, a: b.a });
+    this.acc = 0;
+    this.replaySpeed = prefersReducedMotion() ? 1 : 0.33;
+    this.replayRec = new PathRecorder();
+    this.phase = 'replay';
+    this.pushHud();
+  }
+
+  /** The highlight as a shareable image. */
+  highlightCard(text: { headline: string; byline: string; footer: string }): HTMLCanvasElement | null {
+    if (!this.highlight) return null;
+    const s = useSettings.getState();
+    return drawShotCard(cloneState(this.highlight.pre), this.highlight.input, text, { board: s.board, striker: s.striker });
   }
 
   // ───────────────────────────── party mode ─────────────────────────────
@@ -362,6 +406,7 @@ export class GameController {
 
   private beginShot(input: ShotInput): void {
     this.held.clear();
+    this.replayPaths = null;
     this.lastInput = { ...input };
     this.lastPre = cloneState(this.state);
     this.world = shotWorld(this.state, input, true);
@@ -388,6 +433,7 @@ export class GameController {
         else this.prev.set(b.id, { x: b.x, y: b.y, a: b.a });
       }
       w.step();
+      if (this.replayRec && w === this.replayWorld) this.replayRec.sample(w);
       if (recordGhost && w.steps % 6 === 0 && w.bodies[0].active) this.ghostRec.push({ x: w.bodies[0].x, y: w.bodies[0].y });
       this.acc -= DT;
       n++;
@@ -463,6 +509,7 @@ export class GameController {
       this.renderer.celebrate();
     }
     if (out.foul) haptic([40, 60, 40], useSettings.getState().vibration);
+    this.spotHighlight(out);
     this.partyKeep = out.continued && !out.boardOver;
     if (this.session.kind === 'ai') this.aiReact(out);
     if (out.scored >= 3) this.note('note.hatTrick', 'good', { name, n: out.scored });
@@ -1222,8 +1269,12 @@ export class GameController {
         this.stepWorld(this.world, dt, true);
         if (this.world.isResting()) this.finishShot();
       } else if (this.phase === 'replay' && this.replayWorld) {
-        this.stepWorld(this.replayWorld, dt, false);
+        this.stepWorld(this.replayWorld, dt * this.replaySpeed, false);
         if (this.replayWorld.isResting()) {
+          if (this.replayRec) this.replayPaths = this.replayRec.list();
+          this.replayRec = null;
+          this.replaySpeed = 1;
+          useHud.getState().patch({ slowmo: false });
           this.replayWorld = null;
           this.phase = 'aim';
           this.renderer.clearFx();
@@ -1283,6 +1334,7 @@ export class GameController {
       cancel: mine && this.pointer.mode === 'pull' && this.pulling !== null && this.aim.power === 0,
       coach: this.coach,
       ghost: this.session.kind === 'practice' ? this.ghost : null,
+      paths: this.replayRec ? this.replayRec.list() : (this.replayPaths ?? undefined),
       moving,
     };
   }

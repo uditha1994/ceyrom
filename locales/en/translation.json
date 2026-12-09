@@ -190,6 +190,20 @@
     "doneTitle": "You're ready",
     "doneBody": "Try the computer on Beginner or Easy, or invite a friend online."
   },
+  "highlight": {
+    "note": "That's a highlight! Watch it in slow motion",
+    "slowmo": "Slow-mo",
+    "card": "Shot card",
+    "watching": "Slow-motion replay",
+    "kind": {
+      "multi": "{{n}} in one shot!",
+      "queen": "Queen covered!",
+      "bank": "Off the cushion!"
+    },
+    "footer": "Ceyrom · Sri Lankan carrom",
+    "saved": "Shot card saved",
+    "failed": "Couldn't make the shot card on this device"
+  },
   "party": {
     "title": "Party carrom",
     "menuSub": "A surprise board every turn",

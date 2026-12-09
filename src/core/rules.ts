@@ -111,6 +111,8 @@ export interface ShotRecord {
   input: ShotInput;
   coins: CoinRec[];
   scored: number;
+  /** The board it was played on (party mode). */
+  mods?: BoardMods;
 }
 
 export interface MatchState {
@@ -560,7 +562,7 @@ export function resolveShot(state: MatchState, input: ShotInput | null, world: W
   stats.pocketed += scored;
   if (scored > stats.best) stats.best = scored;
   if (input && scored > 0 && (!state.bestShot || scored > state.bestShot.scored))
-    state.bestShot = { seat, board: state.board, input: { ...input }, coins: pre, scored };
+    state.bestShot = { seat, board: state.board, input: { ...input }, coins: pre, scored, ...(state.config.mods ? { mods: { ...state.config.mods } } : {}) };
 
   // ICF: the break must touch a carrom man. Three chances, then the break passes on.
   let rebreak = false;

@@ -2663,3 +2663,19 @@ kbd {
 .party-dead .board-bg {
   filter: grayscale(0.35);
 }
+
+/* ───────── highlights ───────── */
+.highlight-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
+  border-radius: 99px;
+  border: 1px solid var(--accent);
+  color: var(--accent-text);
+  animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.stat-card .btn {
+  justify-self: start;
+  margin-top: 4px;
+}

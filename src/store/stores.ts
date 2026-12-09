@@ -297,6 +297,8 @@ export interface HudState {
   tutorialStep: number;
   challenge: { shots: number; limit: number; left: number; done: boolean; failed: boolean } | null;
   party: { id: string; glyph: string; n: number } | null;
+  highlight: { id: number; kind: 'multi' | 'queen' | 'bank'; n: number; seat: number } | null;
+  slowmo: boolean;
   puzzle: { id: string; shots: number; done: boolean; fail: 'black' | 'bank' | 'shots' | null; stars: number; demo: boolean; best: number } | null;
   coachBusy: boolean;
   network: 'ok' | 'reconnecting' | 'offline' | null;
@@ -331,6 +333,8 @@ export const initialHud: HudState = {
   challenge: null,
   puzzle: null,
   party: null,
+  highlight: null,
+  slowmo: false,
   coachBusy: false,
   network: null,
   spectators: 0,
