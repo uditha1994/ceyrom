@@ -3,7 +3,7 @@ import type { Difficulty } from '../core/ai';
 import { MatchState, teamOf } from '../core/rules';
 import { MatchSummary, Profile, SessionConfig, levelFor } from '../store/stores';
 
-export const ACHIEVEMENTS = ['first_win', 'queen_cover', 'hat_trick', 'clean_win', 'expert_win', 'ten_wins', 'online_win', 'daily', 'tutorial', 'family_table', 'freestyle_100', 'trick_shot'] as const;
+export const ACHIEVEMENTS = ['first_win', 'queen_cover', 'hat_trick', 'clean_win', 'expert_win', 'ten_wins', 'online_win', 'daily', 'tutorial', 'family_table', 'freestyle_100', 'trick_shot', 'party_win'] as const;
 export type AchievementId = (typeof ACHIEVEMENTS)[number];
 
 export const AI_RATING: Record<Difficulty, number> = { beginner: 850, easy: 1000, medium: 1200, hard: 1400, expert: 1650 };
@@ -50,6 +50,7 @@ export function computeRewards(profile: Profile, session: SessionConfig, state: 
   if (won && session.difficulty === 'expert' && session.kind === 'ai') grant('expert_win');
   if (wins >= 10) grant('ten_wins');
   if (won && session.kind === 'online') grant('online_win');
+  if (won && session.party) grant('party_win');
   if (session.kind === 'local' && session.seats === 4) grant('family_table');
   if (state.config.variant === 'freestyle' && state.boardPoints[myTeam] + 0 >= 100) grant('freestyle_100');
 

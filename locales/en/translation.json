@@ -190,6 +190,46 @@
     "doneTitle": "You're ready",
     "doneBody": "Try the computer on Beginner or Easy, or invite a friend online."
   },
+  "party": {
+    "title": "Party carrom",
+    "menuSub": "A surprise board every turn",
+    "toggle": "Party mode",
+    "toggleHint": "Each turn deals a surprise board: slippery, sandy, bouncy and more.",
+    "card": {
+      "butter": {
+        "name": "Butter board",
+        "desc": "Extra powder: everything glides far"
+      },
+      "sand": {
+        "name": "Beach sand",
+        "desc": "Rough surface: coins stop quickly"
+      },
+      "rubber": {
+        "name": "Rubber cushions",
+        "desc": "Cushions bounce almost everything back"
+      },
+      "dead": {
+        "name": "Dead cushions",
+        "desc": "Cushions soak up the speed"
+      },
+      "heavy": {
+        "name": "Heavy striker",
+        "desc": "Twice the weight: big hits, short follow"
+      },
+      "feather": {
+        "name": "Feather striker",
+        "desc": "Half the weight: it bounces off coins"
+      },
+      "turbo": {
+        "name": "Turbo flick",
+        "desc": "Every shot leaves a third faster"
+      },
+      "monsoon": {
+        "name": "Monsoon",
+        "desc": "Slick board and lively cushions"
+      }
+    }
+  },
   "puzzle": {
     "title": "Trick shots",
     "menuSub": "12 puzzles · ★ {{n}} of {{total}}",
@@ -306,6 +346,7 @@
     "daily": { "title": "Daily habit", "body": "Complete a daily challenge" },
     "tutorial": { "title": "Learner", "body": "Finish the tutorial" },
     "family_table": { "title": "Family table", "body": "Play a four-player game on one device" },
+    "party_win": {"title": "Life of the party", "body": "Win a party-mode game"},
     "trick_shot": {"title": "Trick-shot artist", "body": "Solve every trick-shot puzzle"},
     "freestyle_100": { "title": "Century", "body": "Score 100 points in one freestyle board" }
   },

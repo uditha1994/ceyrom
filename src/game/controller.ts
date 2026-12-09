@@ -33,6 +33,8 @@ import { audio, haptic } from './audio';
 import { AimView, RenderBody, Renderer } from './renderer';
 import { CHALLENGE_LIMIT, challengeCoins, drillCoins, tutorialCoins } from './drills';
 import { PUZZLES, judgePuzzle, puzzleState } from '../core/puzzles';
+import { drawPartyCard } from '../core/party';
+import { makeRng } from '../core/rng';
 import { net } from '../net/client';
 import { HudNote, HudState, SessionConfig, initialHud, isSolo, prefersReducedMotion, useHud, useProfile, useSettings } from '../store/stores';
 
@@ -184,6 +186,27 @@ export class GameController {
     window.setTimeout(() => !this.destroyed && this.react(seat, emoji, false), 550);
   }
 
+  // ───────────────────────────── party mode ─────────────────────────────
+
+  private partyRng = makeRng((Math.random() * 1e9) | 0);
+  private partyCard: string | undefined;
+  private partyDeals = 0;
+  /** A pocket keeps the turn, and the same board, for the next shot. */
+  private partyKeep = false;
+
+  private dealPartyCard(): void {
+    if (!this.session.party || isSolo(this.session.kind) || this.session.kind === 'online') return;
+    if (this.partyKeep && this.partyCard) {
+      this.partyKeep = false;
+      return;
+    }
+    const card = drawPartyCard(this.partyRng, this.partyCard);
+    this.partyCard = card.id;
+    this.state.config.mods = card.mods;
+    useHud.getState().patch({ party: { id: card.id, glyph: card.glyph, n: ++this.partyDeals } });
+    this.note(`party.card.${card.id}.desc`, 'info');
+  }
+
   private teamName(team: number): string {
     return this.session.players
       .filter((_, i) => teamOf(i) === team)
@@ -233,6 +256,7 @@ export class GameController {
     this.snapView();
     this.held.clear();
     if (this.session.kind === 'local') this.renderer.setView(side, first);
+    this.dealPartyCard();
     const clock = this.state.config.shotClock;
     if (this.session.kind !== 'online') this.deadline = clock > 0 ? performance.now() + clock * 1000 : null;
     if (!first) audio.play('turn');
@@ -439,6 +463,7 @@ export class GameController {
       this.renderer.celebrate();
     }
     if (out.foul) haptic([40, 60, 40], useSettings.getState().vibration);
+    this.partyKeep = out.continued && !out.boardOver;
     if (this.session.kind === 'ai') this.aiReact(out);
     if (out.scored >= 3) this.note('note.hatTrick', 'good', { name, n: out.scored });
 

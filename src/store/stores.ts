@@ -180,6 +180,8 @@ export interface SessionConfig {
   initialTurnMs?: number | null;
   /** Watching an online match: no input, no rewards. */
   spectator?: boolean;
+  /** Party mode: a surprise board each turn (computer and pass-and-play only). */
+  party?: boolean;
 }
 
 export interface MatchResult {
@@ -294,6 +296,7 @@ export interface HudState {
   shotsThisBoard: number;
   tutorialStep: number;
   challenge: { shots: number; limit: number; left: number; done: boolean; failed: boolean } | null;
+  party: { id: string; glyph: string; n: number } | null;
   puzzle: { id: string; shots: number; done: boolean; fail: 'black' | 'bank' | 'shots' | null; stars: number; demo: boolean; best: number } | null;
   coachBusy: boolean;
   network: 'ok' | 'reconnecting' | 'offline' | null;
@@ -327,6 +330,7 @@ export const initialHud: HudState = {
   tutorialStep: 0,
   challenge: null,
   puzzle: null,
+  party: null,
   coachBusy: false,
   network: null,
   spectators: 0,

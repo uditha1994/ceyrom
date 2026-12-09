@@ -8,6 +8,8 @@ export interface AiPrefs {
   preset: PresetId;
   seats: 2 | 4;
   clock: boolean;
+  /** Party mode: a surprise board each turn. */
+  party?: boolean;
 }
 
 export const loadAiPrefs = () => load<AiPrefs>('ceyrom.lastAi', { difficulty: 'easy', preset: 'casual', seats: 2, clock: false });
@@ -37,12 +39,12 @@ export function makeAiSession(prefs: AiPrefs): SessionConfig {
   const names = AI_NAMES[prefs.difficulty];
   const ai = (i: number): PlayerInfo => ({ name: names[i % names.length], avatar: (3 + i * 2) % 8, controller: 'ai', difficulty: prefs.difficulty });
   const players = prefs.seats === 2 ? [me(), ai(0)] : [me(), ai(0), { ...ai(1), name: names[1] }, ai(2)];
-  return { kind: 'ai', rules: rulesFor(prefs.preset, prefs.clock), seats: prefs.seats, players, mySeat: 0, seed: (Math.random() * 1e9) | 0, difficulty: prefs.difficulty };
+  return { kind: 'ai', rules: rulesFor(prefs.preset, prefs.clock), seats: prefs.seats, players, mySeat: 0, seed: (Math.random() * 1e9) | 0, difficulty: prefs.difficulty, party: !!prefs.party };
 }
 
-export function makeLocalSession(names: string[], seats: 2 | 4, preset: PresetId, clock: boolean): SessionConfig {
+export function makeLocalSession(names: string[], seats: 2 | 4, preset: PresetId, clock: boolean, party = false): SessionConfig {
   const players: PlayerInfo[] = names.slice(0, seats).map((n, i) => ({ name: n, avatar: (i * 3 + 1) % 8, controller: 'human' }));
-  return { kind: 'local', rules: rulesFor(preset, clock), seats, players, mySeat: 0, seed: (Math.random() * 1e9) | 0 };
+  return { kind: 'local', rules: rulesFor(preset, clock), seats, players, mySeat: 0, seed: (Math.random() * 1e9) | 0, party };
 }
 
 export function makeSolo(kind: 'practice' | 'tutorial' | 'challenge' | 'puzzle', drill?: string): SessionConfig {
