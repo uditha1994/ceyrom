@@ -3,7 +3,7 @@
  * the AI and the authoritative server all run exactly the same code.
  */
 import { BOARD, COIN_R, STRIKER_R, powerToSpeed } from './constants';
-import { Body, Kind, World, makeBody } from './physics';
+import { Body, BoardMods, Kind, World, makeBody } from './physics';
 import { makeRng } from './rng';
 
 export type Variant = 'standard' | 'freestyle';
@@ -23,6 +23,8 @@ export interface RuleConfig {
   shotClock: number;
   /** Queen's 3 points only count while the winner's score is below this. */
   queenCap: number;
+  /** Party mode: this turn's board tweaks. Never set for online play. */
+  mods?: BoardMods;
 }
 
 export const PRESETS: Record<PresetId, RuleConfig> = {
@@ -325,14 +327,19 @@ export function shotWorld(state: MatchState, input: ShotInput, recordEvents = tr
   const side = sideOf(state, state.turn);
   const p = strikerPos(side, input.t);
   const bodies: Body[] = [];
+  const mods = state.config.mods;
   const striker = makeBody(0, 'striker', p.x, p.y);
+  if (mods?.strikerMass) {
+    striker.m *= mods.strikerMass;
+    striker.invM = 1 / striker.m;
+  }
   const len = Math.sqrt(input.dx * input.dx + input.dy * input.dy) || 1;
-  const sp = powerToSpeed(input.power);
+  const sp = powerToSpeed(input.power) * (mods?.speed ?? 1);
   striker.vx = (input.dx / len) * sp;
   striker.vy = (input.dy / len) * sp;
   bodies.push(striker);
   for (const c of state.coins) if (c.on) bodies.push(makeBody(c.id, c.kind, c.x, c.y, c.a));
-  return new World(bodies, recordEvents);
+  return new World(bodies, recordEvents, mods);
 }
 
 /** Simulate a shot to rest and resolve it. Used by the server and the AI. */

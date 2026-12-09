@@ -132,8 +132,9 @@ export function GameScreen() {
   };
 
   const kind = session.kind;
+  const partyId = useHud((s) => s.party?.id);
   return (
-    <div className={`game game-${kind} seats-${session.seats}`} id="screen-game">
+    <div className={`game game-${kind} seats-${session.seats}${partyId ? ` party party-${partyId}` : ''}`} id="screen-game">
       <GameTopBar onPause={() => setPaused(true)} />
       <PlayerColumn which="them" />
       <div className="board-cell">
@@ -231,6 +232,7 @@ function GameTopBar({ onPause }: { onPause: () => void }) {
       .join(' & '),
   );
   const network = useHud((s) => s.network);
+  const party = useHud((s) => s.party);
   const muted = useSettings((s) => s.muted);
   const setS = useSettings((s) => s.set);
   const solo = isSolo(session.kind);
@@ -246,11 +248,15 @@ function GameTopBar({ onPause }: { onPause: () => void }) {
       <Button variant="ghost" icon={<IconPause />} label={t('pause.title')} onClick={onPause} id="btn-pause" />
       <div className="match-info">
         <strong>{title}</strong>
-        {!solo && (
+        {party ? (
+          <PartyToken />
+        ) : (
+          !solo && (
           <small>
             {target > 0 ? t('game.boardTo', { n: fmtNumber(board), target: fmtNumber(target) }) : variant === 'freestyle' ? t('game.freestyle') : t('game.singleBoard')}
             {target > 0 && ` · ${fmtNumber(scores[0])}–${fmtNumber(scores[1])}`}
           </small>
+          )
         )}
       </div>
       <div className="row tight">
@@ -532,6 +538,21 @@ function TutorialCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | 
         )}
       </div>
     </div>
+  );
+}
+
+/** This turn's party board, dealt like a card. */
+function PartyToken() {
+  const { t } = useTranslation();
+  const party = useHud((s) => s.party);
+  if (!party) return null;
+  return (
+    <span className="party-card" key={party.n} title={t(`party.card.${party.id}.desc`)}>
+      <span className="party-glyph" aria-hidden>
+        {party.glyph}
+      </span>
+      <span className="party-name">{t(`party.card.${party.id}.name`)}</span>
+    </span>
   );
 }
 

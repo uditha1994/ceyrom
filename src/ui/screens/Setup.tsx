@@ -100,6 +100,7 @@ export function AiSetup() {
           <RulesPicker value={rules} onChange={(r) => (setRules(r), r.preset !== 'custom' && set({ preset: r.preset as PresetId }))} />
         </Field>
         <Toggle id="ai-clock" checked={prefs.clock} label={t('rules.shotClock')} hint={t('rules.shotClockHint')} onChange={(v) => set({ clock: v })} />
+        <Toggle id="ai-party" checked={!!prefs.party} label={t('party.toggle')} hint={t('party.toggleHint')} onChange={(v) => set({ party: v })} />
         <Button size="lg" wide icon={<IconPlay />} onClick={go} id="btn-start-ai">
           {t('ai.start')}
         </Button>
@@ -112,16 +113,17 @@ export function LocalSetup() {
   const { t } = useTranslation();
   const start = useApp((s) => s.startSession);
   const me = useProfile((s) => s.name);
-  const saved = load('ceyrom.localNames', { names: [me || 'Player 1', 'Player 2', 'Player 3', 'Player 4'], seats: 2 as 2 | 4, preset: 'gedara' as PresetId, clock: false });
+  const saved = load('ceyrom.localNames', { names: [me || 'Player 1', 'Player 2', 'Player 3', 'Player 4'], seats: 2 as 2 | 4, preset: 'gedara' as PresetId, clock: false, party: false });
   const [names, setNames] = useState<string[]>(saved.names);
   const [seats, setSeats] = useState<2 | 4>(saved.seats);
   const [rules, setRules] = useState<RuleConfig>({ ...PRESETS[saved.preset] });
   const [clock, setClock] = useState(saved.clock);
+  const [party, setParty] = useState(!!saved.party);
   const go = () => {
     const preset = (rules.preset === 'custom' ? 'casual' : rules.preset) as PresetId;
     const clean = names.map((n, i) => n.trim().slice(0, 16) || t('local.player', { n: i + 1 }));
-    save('ceyrom.localNames', { names: clean, seats, preset, clock });
-    start(makeLocalSession(clean, seats, preset, clock));
+    save('ceyrom.localNames', { names: clean, seats, preset, clock, party });
+    start(makeLocalSession(clean, seats, preset, clock, party));
   };
   const teamLabel = (i: number) => (seats === 4 ? t('local.team', { n: (i % 2) + 1 }) : '');
   return (
@@ -154,6 +156,7 @@ export function LocalSetup() {
           <RulesPicker value={rules} onChange={setRules} />
         </Field>
         <Toggle id="local-clock" checked={clock} label={t('rules.shotClock')} hint={t('rules.shotClockHint')} onChange={setClock} />
+        <Toggle id="local-party" checked={party} label={t('party.toggle')} hint={t('party.toggleHint')} onChange={setParty} />
         <Button size="lg" wide icon={<IconPlay />} onClick={go} id="btn-start-local">
           {t('local.start')}
         </Button>

@@ -28,6 +28,18 @@ export interface Body {
   active: boolean;
 }
 
+/** Per-match tweaks to the board (party mode). Omitted fields mean the standard board. */
+export interface BoardMods {
+  /** Multiplier on sliding friction. */
+  friction?: number;
+  /** Cushion restitution (0..1) instead of the standard value. */
+  wall?: number;
+  /** Multiplier on the striker's mass. */
+  strikerMass?: number;
+  /** Multiplier on launch speed. */
+  speed?: number;
+}
+
 export type PhysEvent =
   | { type: 'hit'; a: number; b: number; x: number; y: number; impulse: number; striker: boolean; step: number }
   | { type: 'wall'; a: number; x: number; y: number; impulse: number; step: number }
@@ -59,8 +71,13 @@ export class World {
   strikerFirst: 'wall' | 'coin' | null = null;
   recordEvents: boolean;
 
-  constructor(bodies: Body[], recordEvents = true) {
+  private friction: number;
+  private eWall: number;
+
+  constructor(bodies: Body[], recordEvents = true, mods?: BoardMods) {
     this.bodies = bodies;
+    this.friction = PHYS.friction * (mods?.friction ?? 1);
+    this.eWall = mods?.wall ?? PHYS.restitutionWall;
     this.recordEvents = recordEvents;
   }
 
@@ -117,7 +134,7 @@ export class World {
         b.x += b.vx * h;
         b.y += b.vy * h;
         const speed = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-        let ns = speed - PHYS.friction * h - PHYS.drag * speed * h;
+        let ns = speed - this.friction * h - PHYS.drag * speed * h;
         if (ns < 0) ns = 0;
         const f = ns / speed;
         b.vx *= f;
@@ -244,7 +261,7 @@ export class World {
     const vn = b.vx * nx + b.vy * ny;
     if (vn >= 0) return;
     if (b.kind === 'striker' && this.strikerFirst === null) this.strikerFirst = 'wall';
-    const jn = (-(1 + PHYS.restitutionWall) * vn) / b.invM;
+    const jn = (-(1 + this.eWall) * vn) / b.invM;
     b.vx += jn * b.invM * nx;
     b.vy += jn * b.invM * ny;
     const tx = -ny;
