@@ -16,6 +16,7 @@ import { Avatar, CoinDot } from '../components/Art';
 import { IconBulb, IconPause, IconRefresh, IconReplay, IconShare, IconSmile, IconSound, IconMute, IconSpark, IconWifiOff, IconStriker } from '../components/Icons';
 import { fmtDate } from '../../i18n';
 import { shareOrSave } from '../../game/shotcard';
+import { ShotLog, coachReport } from '../../game/coach';
 import { Button, Dialog, Segmented, Toggle } from '../components/Kit';
 
 export function GameScreen() {
@@ -33,7 +34,7 @@ export function GameScreen() {
   const [tutorialDone, setTutorialDone] = useState(false);
 
   const onEnd = useCallback(
-    (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number }) => {
+    (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number; log?: ShotLog[] }) => {
       if (session.spectator) {
         finish({ session, state, myTeam: -1, xp: 0, achievements: [], forfeit: extra.forfeit, shots: extra.shots });
         return;
@@ -43,7 +44,7 @@ export function GameScreen() {
       const ratingAfter = extra.ratings?.[myId]?.after;
       const r = computeRewards(prof, session, state, ratingAfter);
       prof.update(r.patch);
-      finish({ session, state, myTeam: teamOf(session.mySeat), xp: r.xp, achievements: r.achievements, ratingDelta: r.ratingDelta, forfeit: extra.forfeit, shots: extra.shots });
+      finish({ session, state, myTeam: teamOf(session.mySeat), xp: r.xp, achievements: r.achievements, ratingDelta: r.ratingDelta, forfeit: extra.forfeit, shots: extra.shots, coach: coachReport(extra.log ?? []) });
     },
     [session, finish],
   );

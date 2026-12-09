@@ -36,6 +36,7 @@ import { PUZZLES, judgePuzzle, puzzleState } from '../core/puzzles';
 import { drawPartyCard } from '../core/party';
 import { makeRng } from '../core/rng';
 import { Path, PathRecorder } from './paths';
+import type { ShotLog } from './coach';
 import { drawShotCard } from './shotcard';
 import { net } from '../net/client';
 import { HudNote, HudState, SessionConfig, initialHud, isSolo, prefersReducedMotion, useHud, useProfile, useSettings } from '../store/stores';
@@ -43,7 +44,7 @@ import { HudNote, HudState, SessionConfig, initialHud, isSolo, prefersReducedMot
 type Phase = HudState['phase'];
 
 export interface ControllerHooks {
-  onEnd: (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number }) => void;
+  onEnd: (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number; log?: ShotLog[] }) => void;
   onTutorialDone?: () => void;
   /** The tab was hidden mid-game: the screen should show its pause menu. */
   onAutoPause?: () => void;
@@ -186,6 +187,26 @@ export class GameController {
     else if (out.foul && shooterIsAi) [seat, emoji] = [out.seat, '😅'];
     if (seat < 0 || Math.random() > 0.8) return;
     window.setTimeout(() => !this.destroyed && this.react(seat, emoji, false), 550);
+  }
+
+  // ───────────────────────────── coach's log ─────────────────────────────
+
+  private shotLog: ShotLog[] = [];
+
+  /** Remember how you shot, for the coach's report (games against the computer or online). */
+  private logShot(out: ShotOutcome): void {
+    const k = this.session.kind;
+    if ((k !== 'ai' && k !== 'online') || this.session.spectator || out.seat !== this.session.mySeat || !this.lastInput) return;
+    const theirs = this.state.config.variant === 'standard' ? colorOf(this.state, 1 - teamOf(out.seat)) : null;
+    this.shotLog.push({
+      power: this.lastInput.power,
+      scored: out.scored,
+      strikerFoul: out.notes.includes('foul.striker'),
+      oppDown: theirs ? out.pocketed.filter((p) => p.kind === theirs).length : 0,
+      // online the server keeps the physics world; assume contact unless nothing moved at all
+      touched: k === 'online' ? true : (this.lastWorld?.strikerHits ?? 1) > 0,
+      queenCovered: out.notes.includes('queen.covered'),
+    });
   }
 
   // ───────────────────────────── highlights ─────────────────────────────
@@ -510,6 +531,7 @@ export class GameController {
     }
     if (out.foul) haptic([40, 60, 40], useSettings.getState().vibration);
     this.spotHighlight(out);
+    this.logShot(out);
     this.partyKeep = out.continued && !out.boardOver;
     if (this.session.kind === 'ai') this.aiReact(out);
     if (out.scored >= 3) this.note('note.hatTrick', 'good', { name, n: out.scored });
@@ -534,7 +556,7 @@ export class GameController {
       const human = k === 'local' || (this.session.spectator ? winTeam >= 0 : winTeam === mine);
       audio.play(human && winTeam >= 0 ? 'win' : 'lose');
       if (human) this.renderer.celebrate();
-      window.setTimeout(() => !this.destroyed && this.hooks.onEnd(this.state, { shots: this.shots }), 1800);
+      window.setTimeout(() => !this.destroyed && this.hooks.onEnd(this.state, { shots: this.shots, log: this.shotLog }), 1800);
       return;
     }
     if (out.boardOver) {
@@ -894,7 +916,7 @@ export class GameController {
           audio.play(cheer ? 'win' : 'lose');
           if (cheer) this.renderer.celebrate();
         }
-        window.setTimeout(() => !this.destroyed && this.hooks.onEnd(this.state, { forfeit: m.forfeit, ratings: m.ratings, shots: this.shots }), 1600);
+        window.setTimeout(() => !this.destroyed && this.hooks.onEnd(this.state, { forfeit: m.forfeit, ratings: m.ratings, shots: this.shots, log: this.shotLog }), 1600);
         break;
       case 'error':
         if (m.code === 'not_your_turn' || m.code === 'invalid_shot') {

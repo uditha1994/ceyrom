@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cloneState, teamOf } from '../../core/rules';
 import { drawShotCard, shareOrSave } from '../../game/shotcard';
-import { loadAiPrefs, makeAiSession } from '../../game/sessions';
+import { loadAiPrefs, makeAiSession, makeSolo } from '../../game/sessions';
 import { fmtDate, fmtNumber } from '../../i18n';
 import { net } from '../../net/client';
 import { levelFor, useApp, useProfile, useSettings } from '../../store/stores';
 import { Avatar, PetalRule } from '../components/Art';
-import { IconRefresh, IconShare, IconTrophy } from '../components/Icons';
+import { IconBulb, IconRefresh, IconShare, IconTrophy } from '../components/Icons';
+import type { CoachReport } from '../../game/coach';
 import { Button, Screen } from '../components/Kit';
 
 export function Results() {
@@ -127,7 +128,7 @@ export function Results() {
           {best && (
             <div className="stat-card">
               <small>{t('results.shotOfMatch')}</small>
-              <strong>{t('results.shotOfMatchBody', { name: session.players[best.seat]?.name, n: best.scored, board: best.board })}</strong>
+              <strong>{t('results.shotOfMatchBody', { name: session.players[best.seat]?.name, n: best.scored, count: best.scored, board: best.board })}</strong>
               <Button variant="ghost" size="sm" icon={<IconShare size={16} />} onClick={() => void saveBestShot()} id="btn-best-card">
                 {t('highlight.card')}
               </Button>
@@ -159,6 +160,8 @@ export function Results() {
         </div>
       </section>
 
+      {result.coach && <CoachNotes report={result.coach} />}
+
       <div className="results-actions">
         <Button variant="secondary" size="lg" onClick={toMenu}>
           {t('common.menu')}
@@ -168,6 +171,44 @@ export function Results() {
         </Button>
       </div>
     </Screen>
+  );
+}
+
+function CoachNotes({ report }: { report: CoachReport }) {
+  const { t } = useTranslation();
+  const start = useApp((s) => s.startSession);
+  return (
+    <section className="coach" aria-labelledby="coach-title">
+      <h2 id="coach-title">
+        <IconBulb size={22} /> {t('coach.title')}
+      </h2>
+      <div className="coach-stats">
+        <div>
+          <strong>{fmtNumber(report.accuracy)}%</strong>
+          <small>{t('coach.accuracy')}</small>
+        </div>
+        <div>
+          <strong>{fmtNumber(report.avgPower)}%</strong>
+          <small>{t('coach.avgPower')}</small>
+        </div>
+        <div>
+          <strong>{fmtNumber(report.fouls)}</strong>
+          <small>{t('coach.fouls')}</small>
+        </div>
+      </div>
+      <ul className="coach-tips">
+        {report.tips.map((tip) => (
+          <li key={tip.key}>
+            <p>{t(tip.key, tip.params)}</p>
+            {tip.drill && (
+              <Button variant="secondary" size="sm" onClick={() => start(makeSolo('practice', tip.drill))}>
+                {t('coach.practice', { drill: t(`drill.${tip.drill}.title`) })}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
