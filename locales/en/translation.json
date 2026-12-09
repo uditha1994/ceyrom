@@ -160,6 +160,7 @@
       "early": "Queen returned: pocket your own coin first"
     },
     "due": { "added": "Penalty coin owed", "paid": "Penalty coin returned to the board" },
+    "break": { "retry": "Missed the pack: break again", "lost": "Third miss: the break passes over" },
     "turn": { "continue": "Shoot again", "timeout": "Time's up, turn passes" },
     "hatTrick": "Shaa! {{n}} in one shot!",
     "cleared": "Board cleared. Setting up again",
