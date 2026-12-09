@@ -55,6 +55,8 @@ export class World {
   pocketLog: PocketRecord[] = [];
   /** Striker contact count with coins (for statistics). */
   strikerHits = 0;
+  /** What the striker touched first: a cushion, a carrom man, or nothing yet. */
+  strikerFirst: 'wall' | 'coin' | null = null;
   recordEvents: boolean;
 
   constructor(bodies: Body[], recordEvents = true) {
@@ -210,7 +212,10 @@ export class World {
     bi.w += (-2 * jt * bi.invM) / bi.r;
     bj.w += (-2 * jt * bj.invM) / bj.r;
     // wake resting bodies: nothing extra needed, velocities carry it
-    if (striker) this.strikerHits++;
+    if (striker) {
+      this.strikerHits++;
+      if (this.strikerFirst === null) this.strikerFirst = 'coin';
+    }
     if (emit && this.recordEvents && jn > 0.5)
       this.events.push({
         type: 'hit',
@@ -238,6 +243,7 @@ export class World {
     b.y += ny * pen;
     const vn = b.vx * nx + b.vy * ny;
     if (vn >= 0) return;
+    if (b.kind === 'striker' && this.strikerFirst === null) this.strikerFirst = 'wall';
     const jn = (-(1 + PHYS.restitutionWall) * vn) / b.invM;
     b.vx += jn * b.invM * nx;
     b.vy += jn * b.invM * ny;
