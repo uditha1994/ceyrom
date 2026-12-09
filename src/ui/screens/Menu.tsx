@@ -4,7 +4,8 @@ import { loadAiPrefs, makeAiSession, makeSolo } from '../../game/sessions';
 import { todayKey } from '../../game/drills';
 import { levelFor, useApp, useProfile } from '../../store/stores';
 import { Avatar, Mark, PetalRule, Wordmark } from '../components/Art';
-import { IconBook, IconBot, IconCalendar, IconGear, IconGlobe, IconPeople, IconPlay, IconTarget, IconTrophy } from '../components/Icons';
+import { IconBook, IconBot, IconCalendar, IconGear, IconGlobe, IconPeople, IconPlay, IconSmile, IconSpark, IconTarget, IconTrophy } from '../components/Icons';
+import { PUZZLES } from '../../core/puzzles';
 import { Button, Screen, TopBar } from '../components/Kit';
 import { LiveTable } from '../components/LiveTable';
 
@@ -61,6 +62,13 @@ export function MainMenu() {
         <MenuTile icon={<IconGlobe size={26} />} title={t('mode.online.title')} sub={t('mode.online.sub')} onClick={() => go('lobby')} />
         <MenuTile icon={<IconPeople size={26} />} title={t('mode.local.title')} sub={t('mode.local.sub')} onClick={() => go('localSetup')} />
         <MenuTile icon={<IconTarget size={26} />} title={t('mode.practice.title')} sub={t('mode.practice.sub')} onClick={() => go('practice')} />
+        <MenuTile
+          icon={<IconSpark size={26} />}
+          title={t('puzzle.title')}
+          sub={t('puzzle.menuSub', { n: PUZZLES.reduce((a, q) => a + (p.puzzles[q.id] ?? 0), 0), total: PUZZLES.length * 3 })}
+          onClick={() => go('puzzles')}
+        />
+        <MenuTile icon={<IconSmile size={26} />} title={t('party.title')} sub={t('party.menuSub')} onClick={() => start(makeAiSession({ ...prefs, party: true }))} />
         <MenuTile icon={<IconBook size={26} />} title={t('menu.tutorial')} sub={t('menu.tutorialSub')} onClick={() => start(makeSolo('tutorial'))} />
         <MenuTile
           icon={<IconCalendar size={26} />}

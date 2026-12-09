@@ -3,7 +3,7 @@
  * the AI and the authoritative server all run exactly the same code.
  */
 import { BOARD, COIN_R, STRIKER_R, powerToSpeed } from './constants';
-import { Body, Kind, World, makeBody } from './physics';
+import { Body, BoardMods, Kind, World, makeBody } from './physics';
 import { makeRng } from './rng';
 
 export type Variant = 'standard' | 'freestyle';
@@ -23,6 +23,8 @@ export interface RuleConfig {
   shotClock: number;
   /** Queen's 3 points only count while the winner's score is below this. */
   queenCap: number;
+  /** Party mode: this turn's board tweaks. Never set for online play. */
+  mods?: BoardMods;
 }
 
 export const PRESETS: Record<PresetId, RuleConfig> = {
@@ -84,6 +86,8 @@ export type Note =
   | 'due.paid'
   | 'turn.continue'
   | 'turn.timeout'
+  | 'break.retry'
+  | 'break.lost'
   | 'board.over'
   | 'match.over';
 
@@ -107,6 +111,8 @@ export interface ShotRecord {
   input: ShotInput;
   coins: CoinRec[];
   scored: number;
+  /** The board it was played on (party mode). */
+  mods?: BoardMods;
 }
 
 export interface MatchState {
@@ -121,6 +127,8 @@ export interface MatchState {
   queen: { state: 'board' | 'pending' | 'covered'; team: number };
   dues: [number, number];
   shotNo: number;
+  /** Break attempts this board that touched no carrom man (ICF allows three). */
+  breakTries: number;
   pocketCounter: number;
   phase: 'aiming' | 'boardOver' | 'matchOver';
   winner: number; // team, -1 = none/draw
@@ -203,34 +211,40 @@ export function validateShot(state: MatchState, input: ShotInput): string | null
 
 // ───────────────────────────── layout ─────────────────────────────
 
-/** Traditional opening: queen centre, inner ring of six, outer ring of twelve, whites forming a 'Y'. */
-export function initialCoins(seed: number): CoinRec[] {
+/**
+ * Opening rack per ICF Laws of Carrom, Rule 41:
+ *  - the queen in the centre circle;
+ *  - the first row: six men around the queen, black and white alternately;
+ *  - the second row: three whites form a "Y" with the first-row whites, and the remaining
+ *    places are filled black and white alternately (so the whole second row alternates);
+ *  - all men flat, compact and touching, inside the outer circle.
+ * The Y is oriented for the breaker (who plays white): its stem points at the breaker and its
+ * arms reach toward the two far corner pockets. `side` is the breaker's side of the board.
+ */
+export function initialCoins(seed: number, side = 0): CoinRec[] {
   const rng = makeRng(seed);
-  const d = COIN_R * 2 + 0.08;
+  const d = COIN_R * 2 + 0.05; // touching, with a hair of clearance so the solver starts at rest
   const coins: CoinRec[] = [];
   let wid = 2;
   let bid = 11;
-  const push = (kind: CoinKind, x: number, y: number) => {
+  const push = (kind: CoinKind, lx: number, ly: number) => {
     const id = kind === 'queen' ? 1 : kind === 'white' ? wid++ : bid++;
-    coins.push({ id, kind, x, y, a: rng() * Math.PI * 2, on: true, by: -1, order: 0 });
+    const p = toBoard(side, lx, ly);
+    coins.push({ id, kind, x: p.x, y: p.y, a: rng() * Math.PI * 2, on: true, by: -1, order: 0 });
   };
   push('queen', 0, 0);
-  // hex directions (angle 90° = straight up for the Y)
-  for (let i = 0; i < 6; i++) {
-    const ang = -Math.PI / 2 + (i * Math.PI) / 3;
-    const kind: CoinKind = i % 2 === 0 ? 'white' : 'black';
-    push(kind, Math.cos(ang) * d, Math.sin(ang) * d);
-  }
-  for (let i = 0; i < 6; i++) {
-    const ang = -Math.PI / 2 + (i * Math.PI) / 3;
-    const kind: CoinKind = i % 2 === 0 ? 'white' : 'black';
-    push(kind, Math.cos(ang) * 2 * d, Math.sin(ang) * 2 * d);
-  }
-  for (let i = 0; i < 6; i++) {
-    const ang = -Math.PI / 2 + Math.PI / 6 + (i * Math.PI) / 3;
-    const r = Math.sqrt(3) * d;
-    const kind: CoinKind = i % 2 === 0 ? 'black' : 'white';
-    push(kind, Math.cos(ang) * r, Math.sin(ang) * r);
+  // Angles in the breaker's local frame (+y points at the breaker). k = 0 is the stem of the Y.
+  const dir = (k: number) => Math.PI / 2 + (k * Math.PI) / 3;
+  // first row: white at the stem and both arms, black between
+  for (let k = 0; k < 6; k++) push(k % 2 === 0 ? 'white' : 'black', Math.cos(dir(k)) * d, Math.sin(dir(k)) * d);
+  // second row, "corner" places on the same six spokes: the three in line with the first-row
+  // whites complete the Y; the three in line with blacks are filled white by the alternation
+  for (let k = 0; k < 6; k++) push('white', Math.cos(dir(k)) * 2 * d, Math.sin(dir(k)) * 2 * d);
+  // second row, places between the spokes: black, so the second row alternates all the way round
+  const between = Math.sqrt(3) * d;
+  for (let k = 0; k < 6; k++) {
+    const a = dir(k) + Math.PI / 6;
+    push('black', Math.cos(a) * between, Math.sin(a) * between);
   }
   return coins.sort((a, b) => a.id - b.id);
 }
@@ -244,10 +258,11 @@ export function createMatch(config: RuleConfig, seats: 2 | 4, seed = 1): MatchSt
     turn: 0,
     scores: [0, 0],
     boardPoints: [0, 0],
-    coins: initialCoins(seed),
+    coins: initialCoins(seed, 0),
     queen: { state: 'board', team: -1 },
     dues: [0, 0],
     shotNo: 0,
+    breakTries: 0,
     pocketCounter: 0,
     phase: 'aiming',
     winner: -1,
@@ -314,14 +329,19 @@ export function shotWorld(state: MatchState, input: ShotInput, recordEvents = tr
   const side = sideOf(state, state.turn);
   const p = strikerPos(side, input.t);
   const bodies: Body[] = [];
+  const mods = state.config.mods;
   const striker = makeBody(0, 'striker', p.x, p.y);
+  if (mods?.strikerMass) {
+    striker.m *= mods.strikerMass;
+    striker.invM = 1 / striker.m;
+  }
   const len = Math.sqrt(input.dx * input.dx + input.dy * input.dy) || 1;
-  const sp = powerToSpeed(input.power);
+  const sp = powerToSpeed(input.power) * (mods?.speed ?? 1);
   striker.vx = (input.dx / len) * sp;
   striker.vy = (input.dy / len) * sp;
   bodies.push(striker);
   for (const c of state.coins) if (c.on) bodies.push(makeBody(c.id, c.kind, c.x, c.y, c.a));
-  return new World(bodies, recordEvents);
+  return new World(bodies, recordEvents, mods);
 }
 
 /** Simulate a shot to rest and resolve it. Used by the server and the AI. */
@@ -372,6 +392,7 @@ export function resolveShot(state: MatchState, input: ShotInput | null, world: W
 
   const stats = state.stats[seat];
   if (input) stats.shots++;
+  const isBreak = state.shotNo === 0;
   state.shotNo++;
 
   let foul = false;
@@ -541,9 +562,21 @@ export function resolveShot(state: MatchState, input: ShotInput | null, world: W
   stats.pocketed += scored;
   if (scored > stats.best) stats.best = scored;
   if (input && scored > 0 && (!state.bestShot || scored > state.bestShot.scored))
-    state.bestShot = { seat, board: state.board, input: { ...input }, coins: pre, scored };
+    state.bestShot = { seat, board: state.board, input: { ...input }, coins: pre, scored, ...(state.config.mods ? { mods: { ...state.config.mods } } : {}) };
 
-  if (continued) notes.push('turn.continue');
+  // ICF: the break must touch a carrom man. Three chances, then the break passes on.
+  let rebreak = false;
+  if (isBreak && input && world && world.strikerHits === 0 && !foul) {
+    state.breakTries = (state.breakTries ?? 0) + 1;
+    if (state.breakTries < 3) {
+      rebreak = true;
+      continued = true;
+      state.shotNo = 0;
+      notes.push('break.retry');
+    } else notes.push('break.lost');
+  }
+
+  if (continued && !rebreak) notes.push('turn.continue');
 
   const outcome: ShotOutcome = {
     seat,
@@ -620,7 +653,8 @@ export function nextBoard(state: MatchState): void {
   state.board++;
   state.breaker = (state.breaker + 1) % state.seats;
   state.turn = state.breaker;
-  state.coins = initialCoins(state.seed + state.board * 7919);
+  state.coins = initialCoins(state.seed + state.board * 7919, sideOf(state, state.breaker));
+  state.breakTries = 0;
   state.queen = { state: 'board', team: -1 };
   state.dues = [0, 0];
   state.boardPoints = [0, 0];

@@ -6,6 +6,12 @@ All notable changes to Ceyrom are listed here. The format follows [Keep a Change
 
 ### Added
 
+- **Trick-shot puzzles:** twelve layouts with goals, shot limits and twists (no blacks, cushion first), up to three stars each, and *Show me* to watch a solution. Every puzzle's stored solution is replayed by the tests, so each one is provably solvable.
+- **Party carrom:** a surprise board each turn, from eight cards (Butter board, Beach sand, Rubber cushions, Dead cushions, Heavy striker, Feather striker, Turbo flick, Monsoon). The computer plans on the same board.
+- **Highlights:** two or more coins at once, a queen cover or a cushion pot earns a slow-motion replay with every path traced, and a shot card image to save or share. The results screen can turn the shot of the match into a card too.
+- **Coach's notes** after games against the computer and online: shots that pocketed, average power, striker fouls, and up to three tips, each linking to the right practice drill.
+- Achievements for solving every trick shot and for winning a party game.
+
 - **Live table on the main menu:** two computer players play a real match in front of you, shown in perspective. Click the board to start a quick game.
 - **Board-shaped mode menu:** the four modes sit in the four quarters of a carrom board, and the queen in the centre starts a quick game.
 - **Coin tray:** each player card shows nine slots that fill as coins are pocketed, plus a queen slot.
@@ -19,6 +25,11 @@ All notable changes to Ceyrom are listed here. The format follows [Keep a Change
 - **Keyboard:** held keys glide with a speed ramp, and a tap still nudges by a fine step.
 
 ### Fixed
+
+- **Opening rack:** it now follows ICF Rule 41. The second row used to go in pairs (two whites, two blacks); it now alternates all the way round, and the white Y's stem points at whoever breaks. The rack turns to face the breaker each board.
+- **Break:** it must touch the pack, with three chances before the break passes on (ICF).
+- **Menu:** on phones with longer labels, the tilted live table on the main menu blocked taps on Quick game.
+- **Results screen:** the stats table no longer stretches, and the shot of the match no longer says "1 coins".
 
 - Switching to another tab and back left the game frozen with no pause menu.
 - Opening the "Leave game?" dialog silently un-paused the game.

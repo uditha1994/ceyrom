@@ -31,6 +31,8 @@ export interface AimView {
   pulling: { x: number; y: number } | null;
   coach: { t: number; dx: number; dy: number } | null;
   ghost: { x: number; y: number }[] | null;
+  /** Traced paths of every moving piece (slow-motion replays). */
+  paths?: { kind: Kind; pts: { x: number; y: number }[] }[];
   /** true when the shot is in flight (hide aim UI) */
   moving: boolean;
   /** Pulling, but back inside the cancel zone: release does nothing. */
@@ -266,6 +268,19 @@ export class Renderer {
       ctx.stroke();
     }
     this.flash = this.flash.filter((f) => f.t < 0.6);
+
+    // traced paths (slow-motion replays)
+    if (aim?.paths) {
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (const p of aim.paths) {
+        ctx.beginPath();
+        p.pts.forEach((q, i) => (i ? ctx.lineTo(q.x * S, q.y * S) : ctx.moveTo(q.x * S, q.y * S)));
+        ctx.strokeStyle = p.kind === 'striker' ? 'rgba(198,168,120,0.85)' : p.kind === 'queen' ? 'rgba(163,51,38,0.8)' : p.kind === 'black' ? 'rgba(40,30,24,0.7)' : 'rgba(250,242,226,0.9)';
+        ctx.lineWidth = (p.kind === 'striker' ? 2.6 : 2) * S;
+        ctx.stroke();
+      }
+    }
 
     // ghost trajectory of the previous shot
     if (aim?.ghost && aim.ghost.length > 1 && !aim.moving) {

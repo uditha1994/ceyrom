@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Difficulty } from '../core/ai';
 import type { MatchState, RuleConfig } from '../core/rules';
+import type { CoachReport } from '../game/coach';
 import { load, save, uid } from './storage';
 
 // ───────────────────────────── settings ─────────────────────────────
@@ -99,6 +100,8 @@ export interface Profile {
   history: MatchSummary[];
   achievements: string[];
   daily: Record<string, number>;
+  /** Best stars per trick-shot puzzle id. */
+  puzzles: Record<string, number>;
   pocketed: number;
   queens: number;
 }
@@ -119,6 +122,7 @@ const DEFAULT_PROFILE: Profile = {
   history: [],
   achievements: [],
   daily: {},
+  puzzles: {},
   pocketed: 0,
   queens: 0,
 };
@@ -149,7 +153,10 @@ export const useProfile = create<ProfileStore>((set, get) => {
 
 // ───────────────────────────── navigation / session ─────────────────────────────
 
-export type SessionKind = 'ai' | 'local' | 'online' | 'practice' | 'tutorial' | 'challenge';
+export type SessionKind = 'ai' | 'local' | 'online' | 'practice' | 'tutorial' | 'challenge' | 'puzzle';
+
+/** One player on their own: no opponent, no turn changes. */
+export const isSolo = (k: SessionKind) => k === 'practice' || k === 'tutorial' || k === 'challenge' || k === 'puzzle';
 
 export interface PlayerInfo {
   name: string;
@@ -174,6 +181,8 @@ export interface SessionConfig {
   initialTurnMs?: number | null;
   /** Watching an online match: no input, no rewards. */
   spectator?: boolean;
+  /** Party mode: a surprise board each turn (computer and pass-and-play only). */
+  party?: boolean;
 }
 
 export interface MatchResult {
@@ -185,6 +194,8 @@ export interface MatchResult {
   ratingDelta?: number;
   forfeit?: boolean;
   shots: number;
+  /** Tips from the coach, for games against the computer or online. */
+  coach?: CoachReport | null;
 }
 
 export type Screen =
@@ -200,7 +211,8 @@ export type Screen =
   | 'profile'
   | 'leaderboard'
   | 'settings'
-  | 'practice';
+  | 'practice'
+  | 'puzzles';
 
 interface AppStore {
   screen: Screen;
@@ -287,6 +299,10 @@ export interface HudState {
   shotsThisBoard: number;
   tutorialStep: number;
   challenge: { shots: number; limit: number; left: number; done: boolean; failed: boolean } | null;
+  party: { id: string; glyph: string; n: number } | null;
+  highlight: { id: number; kind: 'multi' | 'queen' | 'bank'; n: number; seat: number } | null;
+  slowmo: boolean;
+  puzzle: { id: string; shots: number; done: boolean; fail: 'black' | 'bank' | 'shots' | null; stars: number; demo: boolean; best: number } | null;
   coachBusy: boolean;
   network: 'ok' | 'reconnecting' | 'offline' | null;
   spectators: number;
@@ -318,6 +334,10 @@ export const initialHud: HudState = {
   shotsThisBoard: 0,
   tutorialStep: 0,
   challenge: null,
+  puzzle: null,
+  party: null,
+  highlight: null,
+  slowmo: false,
   coachBusy: false,
   network: null,
   spectators: 0,

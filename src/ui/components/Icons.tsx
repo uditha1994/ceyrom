@@ -122,4 +122,10 @@ export const IconQueen = make(
     <circle cx="12" cy="12" r="4" />
   </>,
 );
+export const IconSpark = make(
+  <>
+    <path d="M12 3.5l2.2 5.3 5.8.5-4.4 3.8 1.3 5.6L12 15.8l-4.9 2.9 1.3-5.6L4 9.3l5.8-.5z" />
+    <path d="M19 3v3M17.5 4.5h3" />
+  </>,
+);
 export const IconWifiOff = make(<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 4.5-2.5M19 13a10 10 0 0 0-2.3-1.6M2 9.5a15 15 0 0 1 5-3M12 20h.01M22 9.5a15 15 0 0 0-10-4" />);

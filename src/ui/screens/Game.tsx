@@ -8,9 +8,15 @@ import { DRILLS, TUTORIAL_STEPS, todayKey } from '../../game/drills';
 import { computeRewards } from '../../game/progress';
 import { fmtNumber } from '../../i18n';
 import { net } from '../../net/client';
-import { HudPlayer, useApp, useHud, useProfile, useSettings } from '../../store/stores';
+import { HudPlayer, isSolo, useApp, useHud, useProfile, useSettings } from '../../store/stores';
+import { PUZZLES } from '../../core/puzzles';
+import { makeSolo } from '../../game/sessions';
+import { Stars } from './Puzzles';
 import { Avatar, CoinDot } from '../components/Art';
-import { IconBulb, IconPause, IconRefresh, IconReplay, IconSmile, IconSound, IconMute, IconWifiOff, IconStriker } from '../components/Icons';
+import { IconBulb, IconPause, IconRefresh, IconReplay, IconShare, IconSmile, IconSound, IconMute, IconSpark, IconWifiOff, IconStriker } from '../components/Icons';
+import { fmtDate } from '../../i18n';
+import { shareOrSave } from '../../game/shotcard';
+import { ShotLog, coachReport } from '../../game/coach';
 import { Button, Dialog, Segmented, Toggle } from '../components/Kit';
 
 export function GameScreen() {
@@ -28,7 +34,7 @@ export function GameScreen() {
   const [tutorialDone, setTutorialDone] = useState(false);
 
   const onEnd = useCallback(
-    (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number }) => {
+    (state: MatchState, extra: { forfeit?: boolean; ratings?: Record<string, { before: number; after: number }>; shots: number; log?: ShotLog[] }) => {
       if (session.spectator) {
         finish({ session, state, myTeam: -1, xp: 0, achievements: [], forfeit: extra.forfeit, shots: extra.shots });
         return;
@@ -38,7 +44,7 @@ export function GameScreen() {
       const ratingAfter = extra.ratings?.[myId]?.after;
       const r = computeRewards(prof, session, state, ratingAfter);
       prof.update(r.patch);
-      finish({ session, state, myTeam: teamOf(session.mySeat), xp: r.xp, achievements: r.achievements, ratingDelta: r.ratingDelta, forfeit: extra.forfeit, shots: extra.shots });
+      finish({ session, state, myTeam: teamOf(session.mySeat), xp: r.xp, achievements: r.achievements, ratingDelta: r.ratingDelta, forfeit: extra.forfeit, shots: extra.shots, coach: coachReport(extra.log ?? []) });
     },
     [session, finish],
   );
@@ -129,8 +135,9 @@ export function GameScreen() {
   };
 
   const kind = session.kind;
+  const partyId = useHud((s) => s.party?.id);
   return (
-    <div className={`game game-${kind} seats-${session.seats}`} id="screen-game">
+    <div className={`game game-${kind} seats-${session.seats}${partyId ? ` party party-${partyId}` : ''}`} id="screen-game">
       <GameTopBar onPause={() => setPaused(true)} />
       <PlayerColumn which="them" />
       <div className="board-cell">
@@ -166,6 +173,7 @@ export function GameScreen() {
             </div>
           )}
           {kind === 'challenge' && <ChallengeCard ctrl={ctrl} />}
+          {kind === 'puzzle' && <PuzzleCard ctrl={ctrl} />}
           <WaitingOverlay />
         </div>
       </div>
@@ -227,20 +235,31 @@ function GameTopBar({ onPause }: { onPause: () => void }) {
       .join(' & '),
   );
   const network = useHud((s) => s.network);
+  const party = useHud((s) => s.party);
   const muted = useSettings((s) => s.muted);
   const setS = useSettings((s) => s.set);
-  const solo = session.kind === 'practice' || session.kind === 'tutorial' || session.kind === 'challenge';
-  const title = solo ? t(session.kind === 'practice' ? `drill.${session.drill ?? 'break'}.title` : session.kind === 'tutorial' ? 'menu.tutorial' : 'menu.daily') : t(`rules.preset.${session.rules.preset}`);
+  const solo = isSolo(session.kind);
+  const puzzleNo = PUZZLES.findIndex((p) => p.id === session.drill) + 1;
+  const title =
+    session.kind === 'puzzle'
+      ? `${fmtNumber(puzzleNo)} · ${t(`puzzle.name.${session.drill}`)}`
+      : solo
+        ? t(session.kind === 'practice' ? `drill.${session.drill ?? 'break'}.title` : session.kind === 'tutorial' ? 'menu.tutorial' : 'menu.daily')
+        : t(`rules.preset.${session.rules.preset}`);
   return (
     <header className="game-top">
       <Button variant="ghost" icon={<IconPause />} label={t('pause.title')} onClick={onPause} id="btn-pause" />
       <div className="match-info">
         <strong>{title}</strong>
-        {!solo && (
+        {party ? (
+          <PartyToken />
+        ) : (
+          !solo && (
           <small>
             {target > 0 ? t('game.boardTo', { n: fmtNumber(board), target: fmtNumber(target) }) : variant === 'freestyle' ? t('game.freestyle') : t('game.singleBoard')}
             {target > 0 && ` · ${fmtNumber(scores[0])}–${fmtNumber(scores[1])}`}
           </small>
+          )
         )}
       </div>
       <div className="row tight">
@@ -265,7 +284,7 @@ function PlayerColumn({ which }: { which: 'us' | 'them' }) {
   const session = useApp((s) => s.session)!;
   const players = useHud((s) => s.players);
   const turn = useHud((s) => s.turn);
-  const solo = session.kind === 'practice' || session.kind === 'tutorial' || session.kind === 'challenge';
+  const solo = isSolo(session.kind);
   if (solo) return <div className={`players players-${which}`} />;
   const myTeam = session.kind === 'local' ? 0 : teamOf(session.mySeat);
   const list = players.map((p, seat) => ({ p, seat })).filter(({ p }) => (which === 'us' ? p.team === myTeam : p.team !== myTeam));
@@ -394,6 +413,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
   const replayable = useHud((s) => s.replayable);
   const phase = useHud((s) => s.phase);
   const coachBusy = useHud((s) => s.coachBusy);
+  const slowmo = useHud((s) => s.slowmo);
   const controls = useSettings((s) => s.controls);
   const mySeat = useHud((s) => s.mySeat);
   const [drill, setDrill] = useState(session.drill ?? 'break');
@@ -447,7 +467,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
       </div>
       <div className="control-row secondary">
         <span className="hint ctl-hint">
-          {session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' ? '' : t('game.hintWait')}
+          {slowmo ? t('highlight.watching') : session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' || isSolo(kind) ? '' : t('game.hintWait')}
         </span>
         <div className="row tight">
           {kind === 'practice' && (
@@ -467,6 +487,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
               </Button>
             </>
           )}
+          <HighlightButtons ctrl={ctrl} />
           {replayable && kind !== 'tutorial' && (
             <Button variant="ghost" size="sm" icon={<IconReplay size={18} />} disabled={phase !== 'aim'} onClick={() => ctrl.current?.replay()}>
               {t('game.replay')}
@@ -522,6 +543,119 @@ function TutorialCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | 
         )}
       </div>
     </div>
+  );
+}
+
+/** Slow-motion replay and shot card for the latest highlight. */
+function HighlightButtons({ ctrl }: { ctrl: React.MutableRefObject<GameController | null> }) {
+  const { t } = useTranslation();
+  const session = useApp((s) => s.session)!;
+  const toast = useApp((s) => s.toast);
+  const hl = useHud((s) => s.highlight);
+  const phase = useHud((s) => s.phase);
+  if (!hl) return null;
+  const card = async () => {
+    const name = session.players[hl.seat]?.name ?? '';
+    const canvas = ctrl.current?.highlightCard({
+      headline: t(`highlight.kind.${hl.kind}`, { n: hl.n }),
+      byline: `${name} · ${fmtDate(Date.now())}`,
+      footer: t('highlight.footer'),
+    });
+    if (!canvas) return;
+    const r = await shareOrSave(canvas, `ceyrom-shot-${hl.id}.png`, 'Ceyrom');
+    if (r === 'saved') toast(t('highlight.saved'), 'good');
+    if (r === 'failed') toast(t('highlight.failed'), 'bad');
+  };
+  return (
+    <span className="highlight-group" key={hl.id}>
+      <IconSpark size={16} aria-hidden />
+      <Button variant="ghost" size="sm" icon={<IconReplay size={18} />} disabled={phase !== 'aim'} onClick={() => ctrl.current?.watchHighlight()} id="btn-slowmo">
+        {t('highlight.slowmo')}
+      </Button>
+      <Button variant="ghost" size="sm" icon={<IconShare size={18} />} onClick={() => void card()} id="btn-shot-card">
+        {t('highlight.card')}
+      </Button>
+    </span>
+  );
+}
+
+/** This turn's party board, dealt like a card. */
+function PartyToken() {
+  const { t } = useTranslation();
+  const party = useHud((s) => s.party);
+  if (!party) return null;
+  return (
+    <span className="party-card" key={party.n} title={t(`party.card.${party.id}.desc`)}>
+      <span className="party-glyph" aria-hidden>
+        {party.glyph}
+      </span>
+      <span className="party-name">{t(`party.card.${party.id}.name`)}</span>
+    </span>
+  );
+}
+
+function PuzzleCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | null> }) {
+  const { t } = useTranslation();
+  const session = useApp((s) => s.session)!;
+  const start = useApp((s) => s.startSession);
+  const go = useApp((s) => s.go);
+  const hud = useHud((s) => s.puzzle);
+  const p = PUZZLES.find((q) => q.id === session.drill) ?? PUZZLES[0];
+  const idx = PUZZLES.indexOf(p);
+  const next = PUZZLES[idx + 1];
+  const shots = hud?.shots ?? 0;
+  const over = !!hud && (hud.done || !!hud.fail);
+  const goal = t(p.goal === 'queen' ? 'puzzle.goalQueen' : 'puzzle.goalWhites');
+  return (
+    <>
+      <div className="puzzle-pill" role="status">
+        <span className="puzzle-goal">{hud?.demo ? t('puzzle.watching') : goal}</span>
+        <span className="puzzle-meta">
+          {p.clean && <span className="chip-mini">{t('puzzle.clean')}</span>}
+          {p.bank && <span className="chip-mini">{t('puzzle.bank')}</span>}
+          <span className="puzzle-shots">{t('puzzle.shots', { n: shots, limit: p.limit })}</span>
+          <span className="puzzle-par" title={t('puzzle.par', { n: p.par })}>
+            <Stars n={3} size={11} /> ≤ {fmtNumber(p.par)}
+          </span>
+        </span>
+      </div>
+      {over && hud && (
+        <div className="board-overlay">
+          <div className="overlay-card rise">
+            {hud.done ? (
+              <>
+                <Stars n={hud.demo ? 0 : hud.stars} size={30} />
+                <h2>{hud.demo ? t('puzzle.demoDone') : t(`puzzle.done${hud.stars}`)}</h2>
+                <p>{hud.demo ? t('puzzle.demoBody') : t('puzzle.doneBody', { n: hud.shots, count: hud.shots })}</p>
+              </>
+            ) : (
+              <>
+                <h2>{t(`puzzle.fail.${hud.fail}`)}</h2>
+                <p>{t(`puzzle.failBody.${hud.fail}`)}</p>
+              </>
+            )}
+            <div className="row">
+              {!hud.done && (
+                <Button variant="secondary" onClick={() => ctrl.current?.showSolution()} id="btn-show-me">
+                  {t('puzzle.showMe')}
+                </Button>
+              )}
+              <Button variant={hud.done && next ? 'secondary' : 'primary'} onClick={() => ctrl.current?.restartPuzzle()} id="btn-puzzle-retry">
+                {t('challenge.retry')}
+              </Button>
+              {hud.done && !hud.demo && next && (
+                <Button onClick={() => start(makeSolo('puzzle', next.id))} id="btn-puzzle-next">
+                  {t('puzzle.next')}
+                </Button>
+              )}
+              {hud.done && !next && !hud.demo && (
+                <Button onClick={() => go('puzzles', { replace: true })}>{t('puzzle.all')}</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 

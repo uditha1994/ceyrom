@@ -160,6 +160,7 @@
       "early": "Queen returned: pocket your own coin first"
     },
     "due": { "added": "Penalty coin owed", "paid": "Penalty coin returned to the board" },
+    "break": { "retry": "Missed the pack: break again", "lost": "Third miss: the break passes over" },
     "turn": { "continue": "Shoot again", "timeout": "Time's up, turn passes" },
     "hatTrick": "Shaa! {{n}} in one shot!",
     "cleared": "Board cleared. Setting up again",
@@ -189,6 +190,127 @@
     "doneTitle": "You're ready",
     "doneBody": "Try the computer on Beginner or Easy, or invite a friend online."
   },
+  "coach": {
+    "title": "Coach's notes",
+    "accuracy": "Shots that pocketed",
+    "avgPower": "Average power",
+    "fouls": "Striker fouls",
+    "practice": "Practise: {{drill}}",
+    "tip": {
+      "strikerHard": "The striker went in {{n}} times, mostly on hard shots. For straight pots, 50 to 70% power is plenty.",
+      "striker": "The striker went in {{n}} times. Aim for a thicker contact so it stops instead of following the coin.",
+      "tooHard": "{{n}} full-power shots missed. Hard shots scatter: try softer ones you can control.",
+      "tooSoft": "{{n}} soft shots never reached a coin. Give the striker a little more push.",
+      "noTouch": "{{n}} shots touched nothing. Check the dashed line meets a coin before you let go.",
+      "opponent": "You pocketed {{n}} of your opponent's coins. Sometimes a safe shot is the better shot.",
+      "queen": "You covered the queen. That was worth 3 points if you won the board.",
+      "accurate": "{{pct}}% of your shots pocketed a coin. Lovely touch.",
+      "cut": "Steady game. Cut shots win boards: try the cut drill to add range."
+    }
+  },
+  "highlight": {
+    "note": "That's a highlight! Watch it in slow motion",
+    "slowmo": "Slow-mo",
+    "card": "Shot card",
+    "watching": "Slow-motion replay",
+    "kind": {
+      "multi": "{{n}} in one shot!",
+      "queen": "Queen covered!",
+      "bank": "Off the cushion!"
+    },
+    "footer": "Ceyrom · Sri Lankan carrom",
+    "saved": "Shot card saved",
+    "failed": "Couldn't make the shot card on this device"
+  },
+  "party": {
+    "title": "Party carrom",
+    "menuSub": "A surprise board every turn",
+    "toggle": "Party mode",
+    "toggleHint": "Each turn deals a surprise board: slippery, sandy, bouncy and more.",
+    "card": {
+      "butter": {
+        "name": "Butter board",
+        "desc": "Extra powder: everything glides far"
+      },
+      "sand": {
+        "name": "Beach sand",
+        "desc": "Rough surface: coins stop quickly"
+      },
+      "rubber": {
+        "name": "Rubber cushions",
+        "desc": "Cushions bounce almost everything back"
+      },
+      "dead": {
+        "name": "Dead cushions",
+        "desc": "Cushions soak up the speed"
+      },
+      "heavy": {
+        "name": "Heavy striker",
+        "desc": "Twice the weight: big hits, short follow"
+      },
+      "feather": {
+        "name": "Feather striker",
+        "desc": "Half the weight: it bounces off coins"
+      },
+      "turbo": {
+        "name": "Turbo flick",
+        "desc": "Every shot leaves a third faster"
+      },
+      "monsoon": {
+        "name": "Monsoon",
+        "desc": "Slick board and lively cushions"
+      }
+    }
+  },
+  "puzzle": {
+    "title": "Trick shots",
+    "menuSub": "12 puzzles · ★ {{n}} of {{total}}",
+    "intro": "Each layout has one goal and a few shots to do it. Finish within par for three stars. Stuck? \"Show me\" plays a solution.",
+    "goalWhites": "Pocket every white",
+    "goalQueen": "Pocket the queen and cover her",
+    "goalWhitesShort": "All whites",
+    "goalQueenShort": "Queen + cover",
+    "clean": "No blacks",
+    "bank": "Cushion first",
+    "locked": "Solve the one before",
+    "par": "★★★ in {{n}}",
+    "shots": "Shots {{n}}/{{limit}}",
+    "watching": "Watching a solution",
+    "showMe": "Show me",
+    "next": "Next puzzle",
+    "all": "All puzzles",
+    "done3": "Perfect!",
+    "done2": "Nicely done",
+    "done1": "Solved",
+    "doneBody": "Solved in {{n}} shots.",
+    "doneBody_one": "Solved in {{n}} shot.",
+    "demoDone": "That's one way to do it",
+    "demoBody": "Now try it yourself. Stars only count on your own run.",
+    "fail": {
+      "black": "A black went in",
+      "bank": "Cushion first!",
+      "shots": "Out of shots"
+    },
+    "failBody": {
+      "black": "This one has to be clean: no black coins in the pockets.",
+      "bank": "Here the striker must touch a cushion before it touches any coin.",
+      "shots": "Have another go, or watch a solution."
+    },
+    "name": {
+      "p01": "First flick",
+      "p02": "Two corners",
+      "p03": "Thin cut",
+      "p04": "Off the cushion",
+      "p05": "Mind the blacks",
+      "p06": "Queen's escort",
+      "p07": "Behind the line",
+      "p08": "Clean sweep",
+      "p09": "The train",
+      "p10": "Guarded queen",
+      "p11": "Crowded corner",
+      "p12": "Grand finale"
+    }
+  },
   "challenge": {
     "left": "{{n}} to go",
     "shots": "{{n}}/{{limit}} shots",
@@ -213,6 +335,7 @@
     "boards": "Boards played",
     "shotOfMatch": "Shot of the match",
     "shotOfMatchBody": "{{name}}: {{n}} coins in one shot (board {{board}})",
+    "shotOfMatchBody_one": "{{name}}: {{n}} coin in one shot (board {{board}})",
     "xp": "Experience",
     "levelUp": "Level {{n}}!",
     "unlocked": "Achievement",
@@ -256,6 +379,8 @@
     "daily": { "title": "Daily habit", "body": "Complete a daily challenge" },
     "tutorial": { "title": "Learner", "body": "Finish the tutorial" },
     "family_table": { "title": "Family table", "body": "Play a four-player game on one device" },
+    "party_win": {"title": "Life of the party", "body": "Win a party-mode game"},
+    "trick_shot": {"title": "Trick-shot artist", "body": "Solve every trick-shot puzzle"},
     "freestyle_100": { "title": "Century", "body": "Score 100 points in one freestyle board" }
   },
   "leaderboard": {
