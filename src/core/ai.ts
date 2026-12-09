@@ -67,8 +67,11 @@ function pathClear(state: MatchState, ax: number, ay: number, bx: number, by: nu
   return true;
 }
 
-const A_EFF = PHYS.friction + 120;
-const TRANSFER = ((1 + PHYS.restitutionStriker) * STRIKER_MASS) / (STRIKER_MASS + COIN_MASS);
+const aEff = (s: MatchState) => PHYS.friction * (s.config.mods?.friction ?? 1) + 120;
+const transfer = (s: MatchState) => {
+  const ms = STRIKER_MASS * (s.config.mods?.strikerMass ?? 1);
+  return ((1 + PHYS.restitutionStriker) * ms) / (ms + COIN_MASS);
+};
 
 export function targetsFor(state: MatchState, team: number, strategy: number) {
   if (state.config.variant === 'freestyle') return state.coins.filter((c) => c.on);
@@ -86,6 +89,9 @@ export function generateCandidates(state: MatchState, prof: Profile): Candidate[
   const team = teamOf(seat);
   const out: Candidate[] = [];
   const targets = targetsFor(state, team, prof.strategy);
+  const A_EFF = aEff(state);
+  const TRANSFER = transfer(state);
+  const speedMul = state.config.mods?.speed ?? 1;
   const ts: number[] = [];
   for (let i = 0; i <= 24; i++) ts.push(-1 + i / 12);
   for (const c of targets) {
@@ -137,7 +143,7 @@ export function generateCandidates(state: MatchState, prof: Profile): Candidate[
           const vc = Math.sqrt(2 * A_EFF * dist) + 230;
           const vi = vc / (Math.max(cut, 0.3) * TRANSFER);
           const v0 = Math.sqrt(vi * vi + 2 * A_EFF * travel) * (aim.bank ? 1.25 : 1.04);
-          const power = Math.max(0.06, Math.min(1, speedToPower(v0)));
+          const power = Math.max(0.06, Math.min(1, speedToPower(v0 / speedMul)));
           travel += dist;
           const h = (cut * cut) / (1 + travel / 650) * (aim.bank ? 0.35 : 1) * (c.kind === 'queen' ? 1.15 : 1);
           out.push({ t, dx, dy, power, h });
