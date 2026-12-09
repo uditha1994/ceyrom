@@ -766,6 +766,9 @@ input[type='range']:disabled {
   padding: 22px 0 4px;
 }
 .hero-copy {
+  /* above the tilted live table, whose 3D box can reach up over the buttons */
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -838,6 +841,8 @@ input[type='range']:disabled {
   border-radius: 12px;
   /* the tilt pulls the far edge down and pushes the near edge out: trim the top, pad the bottom */
   margin-block: calc(var(--live-size) * -0.12) calc(var(--live-size) * 0.07);
+  /* the tilted box must never take taps meant for the buttons above it */
+  isolation: isolate;
 }
 .live-tilt {
   position: relative;
@@ -2735,4 +2740,11 @@ kbd {
 }
 .coach-tips p {
   max-width: 62ch;
+}
+
+@media (max-width: 899px) {
+  /* stacked layout: keep the table clear of the buttons above it */
+  .live-stage {
+    margin-top: 0;
+  }
 }
