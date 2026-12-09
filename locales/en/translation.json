@@ -190,6 +190,55 @@
     "doneTitle": "You're ready",
     "doneBody": "Try the computer on Beginner or Easy, or invite a friend online."
   },
+  "puzzle": {
+    "title": "Trick shots",
+    "menuSub": "12 puzzles · ★ {{n}} of {{total}}",
+    "intro": "Each layout has one goal and a few shots to do it. Finish within par for three stars. Stuck? \"Show me\" plays a solution.",
+    "goalWhites": "Pocket every white",
+    "goalQueen": "Pocket the queen and cover her",
+    "goalWhitesShort": "All whites",
+    "goalQueenShort": "Queen + cover",
+    "clean": "No blacks",
+    "bank": "Cushion first",
+    "locked": "Solve the one before",
+    "par": "★★★ in {{n}}",
+    "shots": "Shots {{n}}/{{limit}}",
+    "watching": "Watching a solution",
+    "showMe": "Show me",
+    "next": "Next puzzle",
+    "all": "All puzzles",
+    "done3": "Perfect!",
+    "done2": "Nicely done",
+    "done1": "Solved",
+    "doneBody": "Solved in {{n}} shots.",
+    "doneBody_one": "Solved in {{n}} shot.",
+    "demoDone": "That's one way to do it",
+    "demoBody": "Now try it yourself. Stars only count on your own run.",
+    "fail": {
+      "black": "A black went in",
+      "bank": "Cushion first!",
+      "shots": "Out of shots"
+    },
+    "failBody": {
+      "black": "This one has to be clean: no black coins in the pockets.",
+      "bank": "Here the striker must touch a cushion before it touches any coin.",
+      "shots": "Have another go, or watch a solution."
+    },
+    "name": {
+      "p01": "First flick",
+      "p02": "Two corners",
+      "p03": "Thin cut",
+      "p04": "Off the cushion",
+      "p05": "Mind the blacks",
+      "p06": "Queen's escort",
+      "p07": "Behind the line",
+      "p08": "Clean sweep",
+      "p09": "The train",
+      "p10": "Guarded queen",
+      "p11": "Crowded corner",
+      "p12": "Grand finale"
+    }
+  },
   "challenge": {
     "left": "{{n}} to go",
     "shots": "{{n}}/{{limit}} shots",
@@ -257,6 +306,7 @@
     "daily": { "title": "Daily habit", "body": "Complete a daily challenge" },
     "tutorial": { "title": "Learner", "body": "Finish the tutorial" },
     "family_table": { "title": "Family table", "body": "Play a four-player game on one device" },
+    "trick_shot": {"title": "Trick-shot artist", "body": "Solve every trick-shot puzzle"},
     "freestyle_100": { "title": "Century", "body": "Score 100 points in one freestyle board" }
   },
   "leaderboard": {

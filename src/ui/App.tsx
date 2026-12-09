@@ -6,6 +6,7 @@ import { Toasts } from './components/Kit';
 import { GameScreen } from './screens/Game';
 import { Onboarding, Splash } from './screens/Intro';
 import { Lobby } from './screens/Lobby';
+import { PuzzlesScreen } from './screens/Puzzles';
 import { MainMenu, ModeSelect } from './screens/Menu';
 import { Leaderboard, ProfileScreen } from './screens/Profile';
 import { Results } from './screens/Results';
@@ -26,6 +27,7 @@ const SCREENS: Record<ScreenName, () => JSX.Element | null> = {
   leaderboard: Leaderboard,
   settings: SettingsScreen,
   practice: PracticeMenu,
+  puzzles: PuzzlesScreen,
 };
 
 export function App() {

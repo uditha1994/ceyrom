@@ -8,7 +8,10 @@ import { DRILLS, TUTORIAL_STEPS, todayKey } from '../../game/drills';
 import { computeRewards } from '../../game/progress';
 import { fmtNumber } from '../../i18n';
 import { net } from '../../net/client';
-import { HudPlayer, useApp, useHud, useProfile, useSettings } from '../../store/stores';
+import { HudPlayer, isSolo, useApp, useHud, useProfile, useSettings } from '../../store/stores';
+import { PUZZLES } from '../../core/puzzles';
+import { makeSolo } from '../../game/sessions';
+import { Stars } from './Puzzles';
 import { Avatar, CoinDot } from '../components/Art';
 import { IconBulb, IconPause, IconRefresh, IconReplay, IconSmile, IconSound, IconMute, IconWifiOff, IconStriker } from '../components/Icons';
 import { Button, Dialog, Segmented, Toggle } from '../components/Kit';
@@ -166,6 +169,7 @@ export function GameScreen() {
             </div>
           )}
           {kind === 'challenge' && <ChallengeCard ctrl={ctrl} />}
+          {kind === 'puzzle' && <PuzzleCard ctrl={ctrl} />}
           <WaitingOverlay />
         </div>
       </div>
@@ -229,8 +233,14 @@ function GameTopBar({ onPause }: { onPause: () => void }) {
   const network = useHud((s) => s.network);
   const muted = useSettings((s) => s.muted);
   const setS = useSettings((s) => s.set);
-  const solo = session.kind === 'practice' || session.kind === 'tutorial' || session.kind === 'challenge';
-  const title = solo ? t(session.kind === 'practice' ? `drill.${session.drill ?? 'break'}.title` : session.kind === 'tutorial' ? 'menu.tutorial' : 'menu.daily') : t(`rules.preset.${session.rules.preset}`);
+  const solo = isSolo(session.kind);
+  const puzzleNo = PUZZLES.findIndex((p) => p.id === session.drill) + 1;
+  const title =
+    session.kind === 'puzzle'
+      ? `${fmtNumber(puzzleNo)} · ${t(`puzzle.name.${session.drill}`)}`
+      : solo
+        ? t(session.kind === 'practice' ? `drill.${session.drill ?? 'break'}.title` : session.kind === 'tutorial' ? 'menu.tutorial' : 'menu.daily')
+        : t(`rules.preset.${session.rules.preset}`);
   return (
     <header className="game-top">
       <Button variant="ghost" icon={<IconPause />} label={t('pause.title')} onClick={onPause} id="btn-pause" />
@@ -265,7 +275,7 @@ function PlayerColumn({ which }: { which: 'us' | 'them' }) {
   const session = useApp((s) => s.session)!;
   const players = useHud((s) => s.players);
   const turn = useHud((s) => s.turn);
-  const solo = session.kind === 'practice' || session.kind === 'tutorial' || session.kind === 'challenge';
+  const solo = isSolo(session.kind);
   if (solo) return <div className={`players players-${which}`} />;
   const myTeam = session.kind === 'local' ? 0 : teamOf(session.mySeat);
   const list = players.map((p, seat) => ({ p, seat })).filter(({ p }) => (which === 'us' ? p.team === myTeam : p.team !== myTeam));
@@ -447,7 +457,7 @@ function Controls({ ctrl, onEmoji, emojiOpen, closeEmoji }: { ctrl: React.Mutabl
       </div>
       <div className="control-row secondary">
         <span className="hint ctl-hint">
-          {session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' ? '' : t('game.hintWait')}
+          {session.spectator ? t('lobby.watching') : canShoot ? t(controls === 'slingshot' ? 'game.hintSling' : 'game.hintPoint') : phase === 'moving' || isSolo(kind) ? '' : t('game.hintWait')}
         </span>
         <div className="row tight">
           {kind === 'practice' && (
@@ -522,6 +532,71 @@ function TutorialCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | 
         )}
       </div>
     </div>
+  );
+}
+
+function PuzzleCard({ ctrl }: { ctrl: React.MutableRefObject<GameController | null> }) {
+  const { t } = useTranslation();
+  const session = useApp((s) => s.session)!;
+  const start = useApp((s) => s.startSession);
+  const go = useApp((s) => s.go);
+  const hud = useHud((s) => s.puzzle);
+  const p = PUZZLES.find((q) => q.id === session.drill) ?? PUZZLES[0];
+  const idx = PUZZLES.indexOf(p);
+  const next = PUZZLES[idx + 1];
+  const shots = hud?.shots ?? 0;
+  const over = !!hud && (hud.done || !!hud.fail);
+  const goal = t(p.goal === 'queen' ? 'puzzle.goalQueen' : 'puzzle.goalWhites');
+  return (
+    <>
+      <div className="puzzle-pill" role="status">
+        <span className="puzzle-goal">{hud?.demo ? t('puzzle.watching') : goal}</span>
+        <span className="puzzle-meta">
+          {p.clean && <span className="chip-mini">{t('puzzle.clean')}</span>}
+          {p.bank && <span className="chip-mini">{t('puzzle.bank')}</span>}
+          <span className="puzzle-shots">{t('puzzle.shots', { n: shots, limit: p.limit })}</span>
+          <span className="puzzle-par" title={t('puzzle.par', { n: p.par })}>
+            <Stars n={3} size={11} /> ≤ {fmtNumber(p.par)}
+          </span>
+        </span>
+      </div>
+      {over && hud && (
+        <div className="board-overlay">
+          <div className="overlay-card rise">
+            {hud.done ? (
+              <>
+                <Stars n={hud.demo ? 0 : hud.stars} size={30} />
+                <h2>{hud.demo ? t('puzzle.demoDone') : t(`puzzle.done${hud.stars}`)}</h2>
+                <p>{hud.demo ? t('puzzle.demoBody') : t('puzzle.doneBody', { n: hud.shots, count: hud.shots })}</p>
+              </>
+            ) : (
+              <>
+                <h2>{t(`puzzle.fail.${hud.fail}`)}</h2>
+                <p>{t(`puzzle.failBody.${hud.fail}`)}</p>
+              </>
+            )}
+            <div className="row">
+              {!hud.done && (
+                <Button variant="secondary" onClick={() => ctrl.current?.showSolution()} id="btn-show-me">
+                  {t('puzzle.showMe')}
+                </Button>
+              )}
+              <Button variant={hud.done && next ? 'secondary' : 'primary'} onClick={() => ctrl.current?.restartPuzzle()} id="btn-puzzle-retry">
+                {t('challenge.retry')}
+              </Button>
+              {hud.done && !hud.demo && next && (
+                <Button onClick={() => start(makeSolo('puzzle', next.id))} id="btn-puzzle-next">
+                  {t('puzzle.next')}
+                </Button>
+              )}
+              {hud.done && !next && !hud.demo && (
+                <Button onClick={() => go('puzzles', { replace: true })}>{t('puzzle.all')}</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
