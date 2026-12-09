@@ -32,8 +32,9 @@ import type { ServerMsg } from '../core/protocol';
 import { audio, haptic } from './audio';
 import { AimView, RenderBody, Renderer } from './renderer';
 import { CHALLENGE_LIMIT, challengeCoins, drillCoins, tutorialCoins } from './drills';
+import { PUZZLES, judgePuzzle, puzzleState } from '../core/puzzles';
 import { net } from '../net/client';
-import { HudNote, HudState, SessionConfig, initialHud, prefersReducedMotion, useHud, useSettings } from '../store/stores';
+import { HudNote, HudState, SessionConfig, initialHud, isSolo, prefersReducedMotion, useHud, useProfile, useSettings } from '../store/stores';
 
 type Phase = HudState['phase'];
 
@@ -91,7 +92,7 @@ export class GameController {
     this.hooks = hooks;
     this.renderer = new Renderer(canvas, boardLayer);
     this.state = session.initialState ? cloneState(session.initialState) : createMatch(session.rules, session.seats, session.seed);
-    if (session.kind === 'practice' || session.kind === 'tutorial' || session.kind === 'challenge') this.setupSolo();
+    if (isSolo(session.kind)) this.setupSolo();
     this.applyLook();
   }
 
@@ -99,6 +100,8 @@ export class GameController {
 
   start(): void {
     useHud.setState({ ...initialHud, mySeat: this.session.mySeat });
+    if (this.session.kind === 'puzzle')
+      useHud.getState().patch({ puzzle: { id: this.puzzle().id, shots: 0, done: false, fail: null, stars: 0, demo: false, best: useProfile.getState().puzzles[this.puzzle().id] ?? 0 } });
     this.renderer.startIntro();
     this.renderer.setView(this.viewSide(), true);
     if (this.session.kind === 'online') this.bindNet();
@@ -150,6 +153,10 @@ export class GameController {
 
   private setupSolo(): void {
     const k = this.session.kind;
+    if (k === 'puzzle') {
+      this.state = puzzleState(this.puzzle());
+      return;
+    }
     this.state.config = { ...(k === 'tutorial' ? PRESETS.gedara : PRESETS.freestyle), shotClock: 0, targetPoints: 0 };
     if (k === 'practice') this.state.coins = drillCoins(this.session.drill ?? 'break');
     if (k === 'tutorial') this.state.coins = tutorialCoins(0);
@@ -189,6 +196,7 @@ export class GameController {
   }
 
   private isMyTurn(): boolean {
+    if (this.demoing) return false;
     return this.controllerOf(this.state.turn) === 'human' && (this.session.kind !== 'online' || this.state.turn === this.session.mySeat);
   }
 
@@ -230,7 +238,7 @@ export class GameController {
     if (!first) audio.play('turn');
     this.pushHud();
     const ctrl = this.controllerOf(this.state.turn);
-    if (!first && this.session.kind !== 'practice' && this.session.kind !== 'tutorial' && this.session.kind !== 'challenge') {
+    if (!first && !isSolo(this.session.kind)) {
       const p = this.session.players[this.state.turn];
       const key = this.session.kind !== 'local' && this.isMyTurn() ? 'hud.yourTurn' : 'hud.turnOf';
       useHud.getState().patch({ banner: { id: ++noteId, key, params: { name: p?.name ?? '' } } });
@@ -404,8 +412,9 @@ export class GameController {
       this.afterOutcome(auth.outcome);
       return;
     }
-    const solo = this.session.kind === 'practice' || this.session.kind === 'tutorial' || this.session.kind === 'challenge';
+    const solo = isSolo(this.session.kind);
     const out = resolveShot(this.state, this.lastInput, w);
+    this.lastWorld = w;
     this.world = null;
     if (solo) {
       this.ghost = this.ghostRec.length > 1 ? this.ghostRec : null;
@@ -422,7 +431,7 @@ export class GameController {
     const tone = (n: string): HudNote['tone'] => (n.startsWith('foul') ? 'bad' : n.startsWith('queen.covered') ? 'queen' : n.startsWith('queen') ? 'queen' : n === 'turn.continue' ? 'good' : 'info');
     for (const n of out.notes) {
       if (n === 'board.over' || n === 'match.over') continue;
-      if (n === 'turn.continue' && (this.session.kind === 'practice' || this.session.kind === 'challenge')) continue;
+      if (n === 'turn.continue' && (this.session.kind === 'practice' || this.session.kind === 'challenge' || this.session.kind === 'puzzle')) continue;
       this.note(`note.${n}`, tone(n), { name });
     }
     if (out.notes.includes('queen.covered')) {
@@ -436,6 +445,7 @@ export class GameController {
     const k = this.session.kind;
     if (k === 'tutorial') return this.tutorialAfterShot(out);
     if (k === 'challenge') return this.challengeAfterShot(out);
+    if (k === 'puzzle') return this.puzzleAfterShot(out);
     if (k === 'practice') {
       if (this.state.coins.every((c) => !c.on)) {
         this.note('note.cleared', 'good');
@@ -580,6 +590,96 @@ export class GameController {
     this.renderer.startIntro();
     useHud.getState().patch({ challenge: { shots: 0, limit: CHALLENGE_LIMIT, left: 5, done: false, failed: false } });
     this.startTurn(true);
+  }
+
+  // ───────────────────────────── trick-shot puzzles ─────────────────────────────
+
+  private lastWorld: World | null = null;
+  private puzzleShots = 0;
+  private demoing = false;
+  private demoRun = false;
+
+  private puzzle() {
+    return PUZZLES.find((p) => p.id === this.session.drill) ?? PUZZLES[0];
+  }
+
+  private puzzleAfterShot(out: ShotOutcome): void {
+    const p = this.puzzle();
+    this.puzzleShots++;
+    const step = judgePuzzle(p, this.state, out, this.lastWorld, this.puzzleShots);
+    const stars = step.done ? (this.puzzleShots <= p.par ? 3 : this.puzzleShots <= p.par + 1 ? 2 : 1) : 0;
+    let best = useProfile.getState().puzzles[p.id] ?? 0;
+    if (step.done && !this.demoRun && stars > best) {
+      best = stars;
+      const prof = useProfile.getState();
+      const puzzles = { ...prof.puzzles, [p.id]: stars };
+      const all = PUZZLES.every((q) => (puzzles[q.id] ?? 0) > 0);
+      prof.update({
+        puzzles,
+        xp: prof.xp + 25 * stars,
+        achievements: all && !prof.achievements.includes('trick_shot') ? [...prof.achievements, 'trick_shot'] : prof.achievements,
+      });
+    }
+    useHud.getState().patch({ puzzle: { id: p.id, shots: this.puzzleShots, done: step.done, fail: step.fail, stars, demo: this.demoRun, best } });
+    if (step.done || step.fail) {
+      this.phase = 'over';
+      this.demoing = false;
+      if (step.done) {
+        audio.play(this.demoRun ? 'cover' : 'win');
+        if (!this.demoRun) this.renderer.celebrate();
+      } else audio.play('lose');
+      this.pushHud();
+      return;
+    }
+    if (this.demoing) {
+      this.startTurn();
+      void this.playNextSolutionShot();
+      return;
+    }
+    this.startTurn();
+  }
+
+  restartPuzzle(demo = false): void {
+    this.aiToken++;
+    this.world = null;
+    this.state = puzzleState(this.puzzle());
+    this.puzzleShots = 0;
+    this.demoRun = demo;
+    this.demoing = demo;
+    this.ghost = null;
+    this.renderer.clearFx();
+    this.renderer.startIntro();
+    useHud.getState().patch({ puzzle: { id: this.puzzle().id, shots: 0, done: false, fail: null, stars: 0, demo, best: useProfile.getState().puzzles[this.puzzle().id] ?? 0 } });
+    this.startTurn(true);
+    if (demo) void this.playNextSolutionShot(700);
+  }
+
+  /** "Show me": replay the stored solution with the same aiming animation the computer uses. */
+  showSolution(): void {
+    this.restartPuzzle(true);
+  }
+
+  private async playNextSolutionShot(delay = 450): Promise<void> {
+    const token = ++this.aiToken;
+    const input = this.puzzle().solution[this.puzzleShots];
+    if (!input) return;
+    await sleep(delay);
+    if (token !== this.aiToken || this.destroyed) return;
+    const from = { ...this.aim, dir: { ...this.aim.dir } };
+    const len = Math.sqrt(input.dx ** 2 + input.dy ** 2) || 1;
+    const to = { x: input.dx / len, y: input.dy / len };
+    await this.tween(520, (k) => (this.aim.t = from.t + (input.t - from.t) * ease(k)), token);
+    await this.tween(460, (k) => {
+      const e = ease(k);
+      const x = from.dir.x + (to.x - from.dir.x) * e;
+      const y = from.dir.y + (to.y - from.dir.y) * e;
+      const l = Math.sqrt(x * x + y * y) || 1;
+      this.aim.dir = { x: x / l, y: y / l };
+    }, token);
+    await this.tween(380, (k) => (this.aim.power = input.power * ease(k)), token);
+    await sleep(250);
+    if (token !== this.aiToken || this.destroyed) return;
+    this.fire(input);
   }
 
   get challengeFinished(): boolean {
@@ -1130,7 +1230,7 @@ export class GameController {
       });
     }
     const sp = strikerPos(this.side(), this.view.t);
-    const out: RenderBody[] = [{ id: 0, kind: 'striker', x: sp.x, y: sp.y, a: 0, active: this.phase !== 'over' || this.session.kind === 'challenge', speed: 0 }];
+    const out: RenderBody[] = [{ id: 0, kind: 'striker', x: sp.x, y: sp.y, a: 0, active: this.phase !== 'over' || this.session.kind === 'challenge' || this.session.kind === 'puzzle', speed: 0 }];
     for (const c of this.state.coins) if (c.on) out.push({ id: c.id, kind: c.kind, x: c.x, y: c.y, a: c.a, active: true, speed: 0 });
     return out;
   }
@@ -1145,7 +1245,7 @@ export class GameController {
     const ai = this.controllerOf(this.state.turn) === 'ai';
     const v = this.view;
     const targetT = remote ? this.remoteAim!.t : this.aim.t;
-    const dir = remote || mine || ai ? { x: v.dx, y: v.dy } : null;
+    const dir = remote || mine || ai || this.demoing ? { x: v.dx, y: v.dy } : null;
     return {
       side: this.side(),
       t: v.t,

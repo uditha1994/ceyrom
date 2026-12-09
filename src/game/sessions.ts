@@ -45,6 +45,6 @@ export function makeLocalSession(names: string[], seats: 2 | 4, preset: PresetId
   return { kind: 'local', rules: rulesFor(preset, clock), seats, players, mySeat: 0, seed: (Math.random() * 1e9) | 0 };
 }
 
-export function makeSolo(kind: 'practice' | 'tutorial' | 'challenge', drill?: string): SessionConfig {
+export function makeSolo(kind: 'practice' | 'tutorial' | 'challenge' | 'puzzle', drill?: string): SessionConfig {
   return { kind, rules: PRESETS.freestyle, seats: 2, players: [me(), { name: '—', avatar: 0, controller: 'human' }], mySeat: 0, seed: 1, drill };
 }

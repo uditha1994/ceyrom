@@ -99,6 +99,8 @@ export interface Profile {
   history: MatchSummary[];
   achievements: string[];
   daily: Record<string, number>;
+  /** Best stars per trick-shot puzzle id. */
+  puzzles: Record<string, number>;
   pocketed: number;
   queens: number;
 }
@@ -119,6 +121,7 @@ const DEFAULT_PROFILE: Profile = {
   history: [],
   achievements: [],
   daily: {},
+  puzzles: {},
   pocketed: 0,
   queens: 0,
 };
@@ -149,7 +152,10 @@ export const useProfile = create<ProfileStore>((set, get) => {
 
 // ───────────────────────────── navigation / session ─────────────────────────────
 
-export type SessionKind = 'ai' | 'local' | 'online' | 'practice' | 'tutorial' | 'challenge';
+export type SessionKind = 'ai' | 'local' | 'online' | 'practice' | 'tutorial' | 'challenge' | 'puzzle';
+
+/** One player on their own: no opponent, no turn changes. */
+export const isSolo = (k: SessionKind) => k === 'practice' || k === 'tutorial' || k === 'challenge' || k === 'puzzle';
 
 export interface PlayerInfo {
   name: string;
@@ -200,7 +206,8 @@ export type Screen =
   | 'profile'
   | 'leaderboard'
   | 'settings'
-  | 'practice';
+  | 'practice'
+  | 'puzzles';
 
 interface AppStore {
   screen: Screen;
@@ -287,6 +294,7 @@ export interface HudState {
   shotsThisBoard: number;
   tutorialStep: number;
   challenge: { shots: number; limit: number; left: number; done: boolean; failed: boolean } | null;
+  puzzle: { id: string; shots: number; done: boolean; fail: 'black' | 'bank' | 'shots' | null; stars: number; demo: boolean; best: number } | null;
   coachBusy: boolean;
   network: 'ok' | 'reconnecting' | 'offline' | null;
   spectators: number;
@@ -318,6 +326,7 @@ export const initialHud: HudState = {
   shotsThisBoard: 0,
   tutorialStep: 0,
   challenge: null,
+  puzzle: null,
   coachBusy: false,
   network: null,
   spectators: 0,
