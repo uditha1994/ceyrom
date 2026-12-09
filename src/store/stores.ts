@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { Difficulty } from '../core/ai';
 import type { MatchState, RuleConfig } from '../core/rules';
+import type { CoachReport } from '../game/coach';
 import { load, save, uid } from './storage';
 
 // ───────────────────────────── settings ─────────────────────────────
@@ -193,6 +194,8 @@ export interface MatchResult {
   ratingDelta?: number;
   forfeit?: boolean;
   shots: number;
+  /** Tips from the coach, for games against the computer or online. */
+  coach?: CoachReport | null;
 }
 
 export type Screen =

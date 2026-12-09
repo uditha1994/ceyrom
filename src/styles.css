@@ -766,6 +766,9 @@ input[type='range']:disabled {
   padding: 22px 0 4px;
 }
 .hero-copy {
+  /* above the tilted live table, whose 3D box can reach up over the buttons */
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -838,6 +841,8 @@ input[type='range']:disabled {
   border-radius: 12px;
   /* the tilt pulls the far edge down and pushes the near edge out: trim the top, pad the bottom */
   margin-block: calc(var(--live-size) * -0.12) calc(var(--live-size) * 0.07);
+  /* the tilted box must never take taps meant for the buttons above it */
+  isolation: isolate;
 }
 .live-tilt {
   position: relative;
@@ -2040,6 +2045,7 @@ input[type='range']:disabled {
 }
 .stats-table,
 .lb-table {
+  align-self: start;
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
@@ -2678,4 +2684,80 @@ kbd {
 .stat-card .btn {
   justify-self: start;
   margin-top: 4px;
+}
+
+/* ───────── coach's report ───────── */
+.coach {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  display: grid;
+  gap: 14px;
+}
+.coach h2 {
+  font-size: var(--step-1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent-text);
+}
+.coach-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.coach-stats > div {
+  display: grid;
+  justify-items: center;
+  padding: 10px 6px;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  text-align: center;
+}
+.coach-stats strong {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  font-variant-numeric: tabular-nums;
+}
+.coach-stats small {
+  color: var(--muted);
+}
+.coach-tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.coach-tips li {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding-left: 14px;
+  border-left: 3px solid var(--olive);
+}
+.coach-tips p {
+  max-width: 62ch;
+}
+
+@media (max-width: 899px) {
+  /* stacked layout: keep the table clear of the buttons above it */
+  .live-stage {
+    margin-top: 0;
+  }
+}
+@media (max-height: 560px) and (min-aspect-ratio: 4/3) {
+  /* short landscape phones: a one-line puzzle card that stays clear of the corner buttons */
+  .puzzle-pill {
+    width: auto;
+    max-width: min(300px, 78%);
+    padding: 4px 10px;
+    gap: 0;
+    font-size: 0.85rem;
+  }
+  .puzzle-pill .chip-mini {
+    display: none;
+  }
 }

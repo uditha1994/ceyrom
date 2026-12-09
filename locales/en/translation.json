@@ -190,6 +190,24 @@
     "doneTitle": "You're ready",
     "doneBody": "Try the computer on Beginner or Easy, or invite a friend online."
   },
+  "coach": {
+    "title": "Coach's notes",
+    "accuracy": "Shots that pocketed",
+    "avgPower": "Average power",
+    "fouls": "Striker fouls",
+    "practice": "Practise: {{drill}}",
+    "tip": {
+      "strikerHard": "The striker went in {{n}} times, mostly on hard shots. For straight pots, 50 to 70% power is plenty.",
+      "striker": "The striker went in {{n}} times. Aim for a thicker contact so it stops instead of following the coin.",
+      "tooHard": "{{n}} full-power shots missed. Hard shots scatter: try softer ones you can control.",
+      "tooSoft": "{{n}} soft shots never reached a coin. Give the striker a little more push.",
+      "noTouch": "{{n}} shots touched nothing. Check the dashed line meets a coin before you let go.",
+      "opponent": "You pocketed {{n}} of your opponent's coins. Sometimes a safe shot is the better shot.",
+      "queen": "You covered the queen. That was worth 3 points if you won the board.",
+      "accurate": "{{pct}}% of your shots pocketed a coin. Lovely touch.",
+      "cut": "Steady game. Cut shots win boards: try the cut drill to add range."
+    }
+  },
   "highlight": {
     "note": "That's a highlight! Watch it in slow motion",
     "slowmo": "Slow-mo",
@@ -317,6 +335,7 @@
     "boards": "Boards played",
     "shotOfMatch": "Shot of the match",
     "shotOfMatchBody": "{{name}}: {{n}} coins in one shot (board {{board}})",
+    "shotOfMatchBody_one": "{{name}}: {{n}} coin in one shot (board {{board}})",
     "xp": "Experience",
     "levelUp": "Level {{n}}!",
     "unlocked": "Achievement",
