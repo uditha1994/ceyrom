@@ -23,6 +23,7 @@ All notable changes to Ceyrom are listed here. The format follows [Keep a Change
 - **Smoother striker:** the striker, aim and power ease toward your input instead of jumping, including the opponent's aim when you play online. Dragging keeps your grab point, and the striker slides around coins on the baseline.
 - **Better power control:** a cancel zone around the striker, pull distance that scales with the screen, steadier aiming near the striker, and a click and light buzz at every 10%. The power ring is clearer, with quarter ticks, colour zones and a percentage label.
 - **Keyboard:** held keys glide with a speed ramp, and a tap still nudges by a fine step.
+- **Computer opponents:** real Sinhala, Tamil, Muslim and Western names in place of family nicknames such as "Seeya" and "Nangi". Each game draws a random name and avatar, never your own name or one of the last dozen opponents.
 
 ### Fixed
 
